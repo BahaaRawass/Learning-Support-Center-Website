@@ -46,6 +46,7 @@ export function validateUserInput(input: UserInput) {
     password,
     time_slots,
     Semester_id,
+    supervisor_id,
   } = input;
 
   if (!displayname || displayname.length === 0)
@@ -69,6 +70,8 @@ export function validateUserInput(input: UserInput) {
 
   if (!time_slots || time_slots.length < 1)
     return "At least one time slot must be selected";
+
+  if (!supervisor_id) return "Supervisor is required";
 
   return null; // No validation errors
 }

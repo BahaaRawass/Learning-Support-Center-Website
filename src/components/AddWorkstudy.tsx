@@ -1,0 +1,454 @@
+import { validateUserInput } from "@/helper/validation";
+import type { CreateUserRequest } from "@/lib/functions.types";
+import type { Department } from "@/types/department";
+import type {
+  NewWorkstudyAssignment,
+  WorkstudyAssignment,
+} from "@/types/Student Affiars/workstudy_assigment";
+import type { MutationOptions } from "@/types/types";
+import type { NewUser, User, UserInput } from "@/types/users";
+import { Fragment, useState, type SubmitEvent } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
+import { InfoIcon, UserPlusIcon, UserRoundIcon } from "lucide-react";
+import { Button } from "./ui/button";
+import { updateFields } from "@/helper/functions";
+import { useSettingsContext } from "@/context/SettingsContext";
+import LoadingCard from "./loading-card";
+import FormSection from "./FormSection";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "./ui/field";
+import { Input } from "./ui/input";
+import PasswordInput from "./PasswordInput";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
+import TimeSlots from "./TimeSlots";
+import { Spinner } from "./ui/spinner";
+import type { Semester } from "@/types/Student Affiars/semesters";
+import { SetErrorMessage } from "@/helper/errorhelpers";
+
+type AddWorkstudyProps = {
+  SignUp: (
+    email: string,
+    password: string,
+    displayName: string,
+    role: CreateUserRequest["role"],
+    departmentId: number,
+  ) => Promise<{
+    user: {
+      id: string;
+      email: string;
+      user_metadata: Record<string, unknown>;
+      app_metadata: Record<string, unknown>;
+    };
+  } | null>;
+  AddUser: (
+    newUser: NewUser,
+    options?: MutationOptions<User, NewUser>,
+  ) => Promise<User | null>;
+  AddWorkstudyAssignment: (
+    newAssignment: NewWorkstudyAssignment,
+    options?: MutationOptions<WorkstudyAssignment, NewWorkstudyAssignment>,
+  ) => Promise<WorkstudyAssignment | null>;
+  Departments: Department[];
+  Users: User[];
+  Semesters: Semester[];
+  handleExport: () => void;
+};
+
+export default function AddWorkstudy({
+  AddUser,
+  Departments,
+  SignUp,
+  Users,
+  AddWorkstudyAssignment,
+  Semesters,
+  handleExport,
+}: AddWorkstudyProps) {
+  const { Settings } = useSettingsContext();
+
+  const InitialValue: UserInput = {
+    displayname: "",
+    email: "",
+    password: "",
+    department_id: NaN,
+    time_slots: [],
+    Semester_id: NaN,
+    supervisor_id: "",
+  };
+
+  const [UserInput, setUserInput] = useState<UserInput>(InitialValue);
+  const [LocalError, setLocalError] = useState<string>("");
+  const [IsSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (IsSubmitting) return;
+    setIsSubmitting(true);
+
+    const validationmessage = validateUserInput(UserInput);
+
+    if (validationmessage) {
+      setLocalError(validationmessage);
+      setIsSubmitting(false);
+      return;
+    }
+
+    const SignUpData = await SignUp(
+      UserInput.email,
+      UserInput.password,
+      UserInput.displayname,
+      "workstudy",
+      UserInput.department_id,
+    );
+
+    if (!SignUpData?.user) {
+      setIsSubmitting(false);
+      setLocalError("Failed to create account. Please try again.");
+      return;
+    }
+
+    const UserId = SignUpData.user.id;
+
+    const newUser: NewUser = {
+      id: UserId,
+      email: UserInput.email,
+      display_name: UserInput.displayname,
+      role: "workstudy",
+      department_id: UserInput.department_id,
+      time_slots: UserInput.time_slots,
+      supervisor_id: UserInput.supervisor_id,
+    };
+
+    await AddUser(newUser, {
+      onSuccess: async (newUser) => {
+        const NewAssignment: NewWorkstudyAssignment = {
+          semester_id: UserInput.Semester_id,
+          user_id: newUser.id,
+        };
+
+        await AddWorkstudyAssignment(NewAssignment, {
+          onSuccess: () => {
+            setUserInput(InitialValue);
+          },
+          onError: (error) => {
+            setIsSubmitting(false);
+            alert(SetErrorMessage(error));
+          },
+        });
+      },
+      onError: () => {
+        setIsSubmitting(false);
+        alert("Failed to create account. Please try again.");
+      },
+    });
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center gap-4">
+            <UserPlusIcon className="size-8 text-primary" />
+            <div>
+              <CardTitle>Add New User</CardTitle>
+              <CardDescription>
+                Add a new workstudy account to the Support Center Staff
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              onClick={handleExport}
+              className="btn-primary ml-auto"
+            >
+              Export {Settings.exportFormat === "csv" ? "CSV" : "Excel"}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {IsSubmitting ? (
+            <LoadingCard message={"Adding workstudy"} className="min-h-auto!" />
+          ) : (
+            <>
+              <FormSection
+                icon={<UserRoundIcon />}
+                title="Workstudy Account Details"
+              >
+                <FieldGroup className="grid grid-cols-1 md:grid-cols-2 grid-rows-2">
+                  <Field>
+                    <FieldLabel>Display Name</FieldLabel>
+                    <FieldContent>
+                      <Input
+                        type="text"
+                        value={UserInput.displayname}
+                        onChange={(event) =>
+                          updateFields(
+                            { displayname: event.target.value },
+                            setUserInput,
+                          )
+                        }
+                        placeholder="e.g. John Doe"
+                        required
+                        aria-invalid={LocalError.includes("Display name")}
+                        disabled={IsSubmitting}
+                      />
+                      <FieldDescription>
+                        Enter the workstudy's display name <br />
+                      </FieldDescription>
+                      {LocalError.includes("Display name") && (
+                        <FieldError> {LocalError}</FieldError>
+                      )}
+                    </FieldContent>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Email</FieldLabel>
+                    <FieldContent>
+                      <Input
+                        type="email"
+                        value={UserInput.email}
+                        onChange={(event) =>
+                          updateFields(
+                            { email: event.target.value },
+                            setUserInput,
+                          )
+                        }
+                        placeholder="e.g. john.doe@example.com"
+                        required
+                        aria-invalid={LocalError.includes("Email")}
+                        disabled={IsSubmitting}
+                      />
+                      <FieldDescription>
+                        Enter the workstudy's email address
+                      </FieldDescription>
+                    </FieldContent>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Password</FieldLabel>
+                    <FieldContent>
+                      <PasswordInput
+                        value={UserInput.password}
+                        onChange={(event) =>
+                          updateFields(
+                            { password: event.target.value },
+                            setUserInput,
+                          )
+                        }
+                        placeholder="Enter a strong password"
+                        required
+                        aria-invalid={LocalError.includes("Password")}
+                        disabled={IsSubmitting}
+                      />
+                      <FieldDescription>
+                        Enter a strong password for the workstudy account
+                      </FieldDescription>
+                    </FieldContent>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Department</FieldLabel>
+                    <FieldContent>
+                      <Select
+                        value={
+                          UserInput.department_id
+                            ? String(UserInput.department_id)
+                            : undefined
+                        }
+                        onValueChange={(value) =>
+                          updateFields(
+                            { department_id: Number(value) },
+                            setUserInput,
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          className="w-full"
+                          aria-invalid={LocalError.toLowerCase().includes(
+                            "department",
+                          )}
+                          disabled={IsSubmitting}
+                        >
+                          <SelectValue placeholder="Select a department" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectLabel>Departments</SelectLabel>
+                            {Departments.map((department) => (
+                              <SelectItem
+                                key={department.id}
+                                value={String(department.id)}
+                              >
+                                {department.name}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      <FieldDescription>
+                        Enter the workstudy's department.
+                      </FieldDescription>
+                      {LocalError.toLowerCase().includes("department") && (
+                        <FieldError>{LocalError}</FieldError>
+                      )}
+                    </FieldContent>
+                  </Field>
+                </FieldGroup>
+              </FormSection>
+              <FormSection icon={<InfoIcon />} title="Additional Information">
+                <FieldGroup className="grid grid-cols-1 md:grid-cols-2 grid-rows-[auto_1fr]">
+                  <Field>
+                    <FieldLabel>Semester Assignment</FieldLabel>
+                    <FieldContent>
+                      <Select
+                        value={
+                          UserInput.Semester_id
+                            ? String(UserInput.Semester_id)
+                            : ""
+                        }
+                        disabled={IsSubmitting}
+                        onValueChange={(value) =>
+                          updateFields(
+                            { Semester_id: Number(value) },
+                            setUserInput,
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          className="w-full"
+                          aria-invalid={LocalError.toLowerCase().includes(
+                            "semester",
+                          )}
+                          disabled={IsSubmitting}
+                        >
+                          <SelectValue placeholder="Select a semester" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectLabel>Semesters</SelectLabel>
+                            {Semesters.map((semster, index) => (
+                              <Fragment key={semster.id}>
+                                <SelectItem value={String(semster.id)}>
+                                  {semster.term} {semster.year}
+                                </SelectItem>
+                                {index < Semesters.length - 1 && (
+                                  <SelectSeparator />
+                                )}
+                              </Fragment>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      <FieldDescription>
+                        Select the semester to which the workstudy will be
+                        assigned.
+                      </FieldDescription>
+                    </FieldContent>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Time Slots</FieldLabel>
+                    <FieldContent>
+                      <TimeSlots
+                        input={UserInput}
+                        updateFields={(fields) =>
+                          updateFields(fields, setUserInput)
+                        }
+                        disabled={IsSubmitting}
+                      />
+                      <FieldDescription>
+                        Select the time slots for the workstudy to be available.{" "}
+                        <br />
+                        At least one time slot must be selected.
+                      </FieldDescription>
+                    </FieldContent>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Supervisor</FieldLabel>
+                    <FieldContent>
+                      <Select
+                        value={UserInput.supervisor_id}
+                        onValueChange={(value) =>
+                          updateFields({ supervisor_id: value }, setUserInput)
+                        }
+                        disabled={IsSubmitting}
+                        required
+                      >
+                        <SelectTrigger
+                          className="w-full"
+                          aria-invalid={LocalError.includes("supervisor")}
+                        >
+                          <SelectValue placeholder="Select a supervisor" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectLabel>Supervisors</SelectLabel>
+                            {Users.filter((user) => user.role === "admin").map(
+                              (user) => (
+                                <SelectItem key={user.id} value={user.id}>
+                                  {user.display_name} -{" "}
+                                  {Departments.find(
+                                    (dept) => dept.id === user.department_id,
+                                  )?.name || "Unknown Department"}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      <FieldDescription>
+                        Select the supervisor for the workstudy.
+                      </FieldDescription>
+                      {LocalError.includes("supervisor") && (
+                        <FieldError>{LocalError}</FieldError>
+                      )}
+                    </FieldContent>
+                  </Field>
+                </FieldGroup>
+              </FormSection>
+            </>
+          )}
+        </CardContent>
+        <CardFooter className="justify-end gap-3">
+          <Button
+            type="reset"
+            variant="outline"
+            onClick={() => setUserInput(InitialValue)}
+            disabled={IsSubmitting}
+          >
+            Clear
+          </Button>
+          <Button
+            type="submit"
+            className="btn-primary w-37.5"
+            disabled={IsSubmitting}
+          >
+            {IsSubmitting ? (
+              <>
+                <Spinner /> Adding WorkStudy
+              </>
+            ) : (
+              "Add WorkStudy"
+            )}
+          </Button>
+        </CardFooter>
+      </Card>
+    </form>
+  );
+}

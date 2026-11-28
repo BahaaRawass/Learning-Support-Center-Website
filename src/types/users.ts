@@ -21,6 +21,7 @@ export type UserInput = {
   department_id: User["department_id"];
   time_slots: TimeSlot[];
   Semester_id: Semester["id"];
+  supervisor_id: User["supervisor_id"];
 };
 
 export type UserMode = {

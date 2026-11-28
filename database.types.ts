@@ -214,6 +214,7 @@ export type Database = {
           email: string
           id: string
           role: Database["public"]["Enums"]["user_role"]
+          supervisor_id: string | null
           time_slots: Database["public"]["CompositeTypes"]["time_slot"][]
         }
         Insert: {
@@ -223,6 +224,7 @@ export type Database = {
           email: string
           id: string
           role?: Database["public"]["Enums"]["user_role"]
+          supervisor_id?: string | null
           time_slots: Database["public"]["CompositeTypes"]["time_slot"][]
         }
         Update: {
@@ -232,6 +234,7 @@ export type Database = {
           email?: string
           id?: string
           role?: Database["public"]["Enums"]["user_role"]
+          supervisor_id?: string | null
           time_slots?: Database["public"]["CompositeTypes"]["time_slot"][]
         }
         Relationships: [
@@ -240,6 +243,13 @@ export type Database = {
             columns: ["department_id"]
             isOneToOne: false
             referencedRelation: "Department"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_supervisor_id_fkey"
+            columns: ["supervisor_id"]
+            isOneToOne: false
+            referencedRelation: "Users"
             referencedColumns: ["id"]
           },
         ]
