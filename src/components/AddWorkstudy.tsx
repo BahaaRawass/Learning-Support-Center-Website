@@ -4,7 +4,7 @@ import type { Department } from "@/types/department";
 import type {
   NewWorkstudyAssignment,
   WorkstudyAssignment,
-} from "@/types/Student Affiars/workstudy_assigment";
+} from "@/types/Student Affairs/workstudy_assignment";
 import type { MutationOptions } from "@/types/types";
 import type { NewUser, User, UserInput } from "@/types/users";
 import { Fragment, useState, type SubmitEvent } from "react";
@@ -36,7 +36,7 @@ import {
   Select,
   SelectContent,
   SelectGroup,
-SelectItem,
+  SelectItem,
   SelectLabel,
   SelectSeparator,
   SelectTrigger,
@@ -44,7 +44,7 @@ SelectItem,
 } from "./ui/select";
 import TimeSlots from "./TimeSlots";
 import { Spinner } from "./ui/spinner";
-import type { Semester } from "@/types/Student Affiars/semesters";
+import type { Semester } from "@/types/Student Affairs/semesters";
 import { SetErrorMessage } from "@/helper/errorhelpers";
 
 type AddWorkstudyProps = {
@@ -141,10 +141,12 @@ export default function AddWorkstudy({
     };
 
     await AddUser(newUser, {
-      onSuccess: async (newUser) => {
+      onSuccess: async (addedUser) => {
         const NewAssignment: NewWorkstudyAssignment = {
           semester_id: UserInput.Semester_id,
-          user_id: newUser.id,
+          user_id: addedUser.id,
+          time_slots: UserInput.time_slots,
+          supervisor_id: UserInput.supervisor_id,
         };
 
         await AddWorkstudyAssignment(NewAssignment, {
@@ -343,10 +345,10 @@ export default function AddWorkstudy({
                         <SelectContent>
                           <SelectGroup>
                             <SelectLabel>Semesters</SelectLabel>
-                            {Semesters.map((semster, index) => (
-                              <Fragment key={semster.id}>
-                                <SelectItem value={String(semster.id)}>
-                                  {semster.term} {semster.year}
+                            {Semesters.map((semester, index) => (
+                              <Fragment key={semester.id}>
+                                <SelectItem value={String(semester.id)}>
+                                  {semester.term} {semester.year}
                                 </SelectItem>
                                 {index < Semesters.length - 1 && (
                                   <SelectSeparator />

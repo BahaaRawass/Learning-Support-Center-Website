@@ -4,17 +4,14 @@ import type { NewStudent, Student, UpdatedStudent } from "@/types/students";
 import type { Data } from "@/types/types";
 import type { User as AuthUser } from "@supabase/supabase-js";
 
-export async function fetchStudentsByDepartment(user: AuthUser | undefined) {
+export async function fetchStudents(user: AuthUser | undefined) {
   if (!user)
     throw BuildCustomPostgrestError("User is not authenticated", "401");
 
+  let query = supabaseClient.from("Students").select("*");
 
-  let query = supabaseClient
-    .from("Students")
-    .select("*")
-  // .eq("department_id", user.user_metadata.department_id);
-
-  if (user.app_metadata.role !== "admin") query = query.eq("added_by", user.id);
+  if (user.app_metadata.role === "workstudy")
+    query = query.eq("added_by", user.id);
 
   const { data, error } = (await query) as Data<Student[]>;
 

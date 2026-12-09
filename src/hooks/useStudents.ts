@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addStudent,
   deleteStudent,
-  fetchStudentsByDepartment,
+  fetchStudents,
   incrementStudentVisits,
   updateStudent,
 } from "@/services/StudentsService";
@@ -30,7 +30,7 @@ export function useStudents(user: AuthUser | undefined) {
     error: QueryError,
   } = useQuery<Student[], PostgrestError>({
     queryKey: ["students", user?.user_metadata.department_id],
-    queryFn: () => fetchStudentsByDepartment(user),
+    queryFn: () => fetchStudents(user),
     enabled: !!user,
   });
 

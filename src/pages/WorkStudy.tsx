@@ -37,10 +37,10 @@ import {
 import Modal from "@/components/Modal";
 import NavigateToLogin from "@/components/NavigateToLogin";
 import { useSemesters } from "@/hooks/student_affairs/useSemesters";
-import useWorkstudyAssigment from "@/hooks/student_affairs/useWorkstudyAssigment";
 import AddWorkstudy from "@/components/AddWorkstudy";
 import { exportData } from "@/lib/exportUtils";
 import { useSettingsContext } from "@/context/SettingsContext";
+import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssigment";
 
 export default function WorkStudy() {
   useDocumentTitle("Manage Workstudy");
@@ -86,7 +86,7 @@ export default function WorkStudy() {
     AddWorkstudyAssignment,
     Loading: AssignmentLoading,
     Error: AssignmentError,
-  } = useWorkstudyAssigment();
+  } = useWorkstudyAssignment();
 
   const IsFilterActive = SearchParams.toString() !== "";
 
@@ -263,9 +263,13 @@ export default function WorkStudy() {
               filteredUsers
                 .filter((user) => user.role === "workstudy")
                 .map((user, index) => {
+                  console.log("user", user);
+                  console.log("workstudy assignments", WorkstudyAssignments);
+
                   const SmesterId = WorkstudyAssignments.find(
                     (assignment) => assignment.user_id === user.id,
                   )?.semester_id;
+                  console.log("SmesterId", SmesterId);
 
                   const Semster = Semesters.find(
                     (semester) => semester.id === SmesterId,

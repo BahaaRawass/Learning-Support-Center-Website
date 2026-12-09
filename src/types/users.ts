@@ -1,4 +1,4 @@
-import type { Semester } from "./Student Affiars/semesters";
+import type { Semester } from "./Student Affairs/semesters";
 import type {
   AsyncSubmitFunction,
   DeepNonNullable,

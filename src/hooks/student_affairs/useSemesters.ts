@@ -1,8 +1,8 @@
 import {
   addSemester,
-  fetchSemseters,
+  fetchSemesters,
 } from "@/services/student_affairs/SemestersService";
-import type { NewSemester, Semester } from "@/types/Student Affiars/semesters";
+import type { NewSemester, Semester } from "@/types/Student Affairs/semesters";
 import type { MutationOptions } from "@/types/types";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,9 +20,7 @@ export function useSemesters() {
     error: QueryError,
   } = useQuery<Semester[], PostgrestError>({
     queryKey: ["semesters"],
-    queryFn: fetchSemseters,
-    staleTime: Infinity,
-    gcTime: Infinity,
+    queryFn: fetchSemesters,
   });
 
   const AddMutation = useMutation<Semester, PostgrestError, NewSemester>({

@@ -11,6 +11,7 @@ export async function fetchUsers(user: AuthUser | undefined) {
   const { data, error } = (await supabaseClient
     .from("Users")
     .select("*")
+    // .eq("supervisor_id", user.id)
     .order("role")) as Data<User[]>;
   // .eq("department_id", user.user_metadata.department_id)
 

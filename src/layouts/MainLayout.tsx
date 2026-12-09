@@ -100,6 +100,7 @@ export default function MainLayout() {
           label: "Workstudy Attendance",
           to: "/student-affairs/attendance",
           icon: <UserRoundCheckIcon />,
+          visible: !Session?.user.is_anonymous,
         },
         {
           label: "About Program",

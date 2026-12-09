@@ -3,7 +3,7 @@ import { useSemesters } from "@/hooks/student_affairs/useSemesters";
 import type {
   SemesterInput,
   SemesterTerm,
-} from "@/types/Student Affiars/semesters";
+} from "@/types/Student Affairs/semesters";
 import { Fragment, useState, type SubmitEvent } from "react";
 import {
   Card,

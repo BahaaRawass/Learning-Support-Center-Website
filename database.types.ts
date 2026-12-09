@@ -20,6 +20,7 @@ export type Database = {
           id: number
           student_Id: string
         }
+        ComputedFields: never
         Insert: {
           course_code: string
           id?: number
@@ -47,6 +48,65 @@ export type Database = {
           },
         ]
       }
+      Attendance: {
+        Row: {
+          assignment_id: number
+          checked_in_at: string | null
+          id: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          session_begin: string
+          session_end: string
+          status: Database["public"]["Enums"]["attendance_status"] | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id: number
+          checked_in_at?: string | null
+          id?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          session_begin: string
+          session_end: string
+          status?: Database["public"]["Enums"]["attendance_status"] | null
+          user_id: string
+        }
+        Update: {
+          assignment_id?: number
+          checked_in_at?: string | null
+          id?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          session_begin?: string
+          session_end?: string
+          status?: Database["public"]["Enums"]["attendance_status"] | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "Attendance_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: true
+            referencedRelation: "Workstudy Assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "Attendance_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "Users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "Attendance_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "Users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       Bookings: {
         Row: {
           booked_at: string
@@ -59,6 +119,7 @@ export type Database = {
           status: Database["public"]["Enums"]["bookiing_status"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           booked_at?: string
           courses: string[]
@@ -103,6 +164,7 @@ export type Database = {
           "Course Code": string
           "Course Title": string
         }
+        ComputedFields: never
         Insert: {
           "Course Code": string
           "Course Title": string
@@ -119,6 +181,7 @@ export type Database = {
           id: number
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -139,6 +202,7 @@ export type Database = {
           term: Database["public"]["Enums"]["term_type"]
           year: number
         }
+        ComputedFields: never
         Insert: {
           end_date: string
           id?: number
@@ -167,6 +231,7 @@ export type Database = {
           studentId: number
           studentName: string
         }
+        ComputedFields: never
         Insert: {
           added_at: string
           added_by: string
@@ -217,6 +282,7 @@ export type Database = {
           supervisor_id: string | null
           time_slots: Database["public"]["CompositeTypes"]["time_slot"][]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department_id: number
@@ -254,23 +320,34 @@ export type Database = {
           },
         ]
       }
-      "Workstudy Assigments": {
+      "Workstudy Assignments": {
         Row: {
           created_at: string
           id: number
           semester_id: number
+          supervisor_id: string | null
+          time_slots: Database["public"]["CompositeTypes"]["time_slot"][] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
           semester_id: number
+          supervisor_id?: string | null
+          time_slots?:
+            | Database["public"]["CompositeTypes"]["time_slot"][]
+            | null
           user_id: string
         }
         Update: {
           created_at?: string
           id?: number
           semester_id?: number
+          supervisor_id?: string | null
+          time_slots?:
+            | Database["public"]["CompositeTypes"]["time_slot"][]
+            | null
           user_id?: string
         }
         Relationships: [
@@ -284,6 +361,13 @@ export type Database = {
           {
             foreignKeyName: "Workstudy Assigments_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "Users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "Workstudy Assignments_supervisor_id_fkey"
+            columns: ["supervisor_id"]
             isOneToOne: false
             referencedRelation: "Users"
             referencedColumns: ["id"]
@@ -315,14 +399,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      is_admin: { Args: never; Returns: boolean }
-      is_student_affairs: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_student_affairs: { Args: Record<PropertyKey, never>; Returns: boolean }
       validate_time_slots: {
         Args: { slots: Database["public"]["CompositeTypes"]["time_slot"][] }
         Returns: boolean
       }
     }
     Enums: {
+      attendance_status: "CONFIRMED" | "REJECTED" | "WAITING"
       bookiing_status: "ACCEPTED" | "REJECTED" | "WAITING"
       term_type: "Fall" | "Summer" | "Spring"
       user_role: "admin" | "workstudy" | "student_affairs"
@@ -458,6 +543,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      attendance_status: ["CONFIRMED", "REJECTED", "WAITING"],
       bookiing_status: ["ACCEPTED", "REJECTED", "WAITING"],
       term_type: ["Fall", "Summer", "Spring"],
       user_role: ["admin", "workstudy", "student_affairs"],

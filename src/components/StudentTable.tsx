@@ -49,7 +49,7 @@ import {
 } from "./ui/context-menu";
 import { validateStudentInput } from "@/helper/validation";
 import { useSettingsContext } from "@/context/SettingsContext";
-import type { Semester } from "@/types/Student Affiars/semesters";
+import type { Semester } from "@/types/Student Affairs/semesters";
 
 export type TableProps = {
   Students: Student[];

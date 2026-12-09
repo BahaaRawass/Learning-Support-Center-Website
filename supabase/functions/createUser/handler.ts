@@ -21,7 +21,11 @@ export const definition: FunctionDefinition = {
     const { role, department_id } = body;
     if (role !== "admin" && role !== "workstudy") invalid("role");
     if (role === "admin" && caller.app_metadata.role !== "student_affairs") {
-      throw new AppError("Only Student Affairs can create admin accounts.", 403, "forbidden");
+      throw new AppError(
+        "Only Student Affairs can create admin accounts.",
+        403,
+        "forbidden",
+      );
     }
     if (
       typeof department_id !== "number" ||

@@ -1,5 +1,5 @@
 import { ValidateStaffInput } from "@/helper/validation";
-import type { StaffInput } from "@/types/Student Affiars/support_center_staff";
+import type { StaffInput } from "@/types/Student Affairs/support_center_staff";
 import type { MutationOptions } from "@/types/types";
 import type { NewUser, User } from "@/types/users";
 import { useState, type SubmitEvent } from "react";

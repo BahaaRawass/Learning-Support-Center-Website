@@ -1,8 +1,8 @@
 import { supabaseClient } from "@/supabase-client";
-import type { NewSemester, Semester } from "@/types/Student Affiars/semesters";
+import type { NewSemester, Semester } from "@/types/Student Affairs/semesters";
 import type { Data } from "@/types/types";
 
-export async function fetchSemseters() {
+export async function fetchSemesters() {
   const { data, error } = (await supabaseClient
     .from("Semesters")
     .select("*")

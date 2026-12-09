@@ -1,5 +1,6 @@
-import type { User, Weekday } from "@/types/users";
+import type { TimeSlot, User, Weekday } from "@/types/users";
 import type { EventSourceInput } from "@fullcalendar/react";
+import { Temporal } from "temporal-polyfill";
 
 const WEEKDAY_NUMBERS: Record<Weekday, number> = {
   Monday: 1,
@@ -7,6 +8,14 @@ const WEEKDAY_NUMBERS: Record<Weekday, number> = {
   Wednesday: 3,
   Thursday: 4,
   Friday: 5,
+};
+
+export const WEEKDAY_NAMES: Record<number, Weekday> = {
+  1: "Monday",
+  2: "Tuesday",
+  3: "Wednesday",
+  4: "Thursday",
+  5: "Friday",
 };
 
 /**
@@ -43,6 +52,65 @@ function normalizeTime(time: string, name: string): string {
   const [, hours, minutes, seconds = "00"] = match;
 
   return `${hours}:${minutes}:${seconds}`;
+}
+
+export function generateAttendanceSessions(
+  semesterStart: string,
+  semesterEnd: string,
+  timeSlots: readonly TimeSlot[],
+) {
+  const start = Temporal.PlainDate.from(
+    normalizeDate(semesterStart, "Semester start"),
+  );
+  const end = Temporal.PlainDate.from(
+    normalizeDate(semesterEnd, "Semester end"),
+  );
+
+  if (Temporal.PlainDate.compare(start, end) > 0) {
+    throw new Error("Semester start must be before or equal to semester end.");
+  }
+
+  const slots = timeSlots.map((slot) => {
+    const startTime = normalizeTime(slot.start_time, "Shift start");
+    const endTime = normalizeTime(slot.end_time, "Shift end");
+
+    if (startTime >= endTime) {
+      throw new Error(
+        `Invalid ${slot.weekday} shift: ${startTime} - ${endTime}.`,
+      );
+    }
+
+    return { weekday: WEEKDAY_NUMBERS[slot.weekday], startTime, endTime };
+  });
+  slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+  const sessions: { session_begin: string; session_end: string }[] = [];
+
+  for (
+    let date = start;
+    Temporal.PlainDate.compare(date, end) <= 0;
+    date = date.add({ days: 1 })
+  ) {
+    for (const slot of slots) {
+      if (slot.weekday !== date.dayOfWeek) continue;
+
+      sessions.push({
+        session_begin: date
+          .toZonedDateTime({
+            timeZone: "Asia/Beirut",
+            plainTime: slot.startTime,
+          })
+          .toInstant()
+          .toString(),
+        session_end: date
+          .toZonedDateTime({ timeZone: "Asia/Beirut", plainTime: slot.endTime })
+          .toInstant()
+          .toString(),
+      });
+    }
+  }
+
+  return sessions;
 }
 
 export function CreateCalendarEvents(

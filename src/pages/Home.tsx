@@ -36,7 +36,7 @@ export default function Home() {
 
   const {
     Departments,
-    Error: DepartemtsError,
+    Error: DepartmentsError,
     Loading: DepartmentsLoading,
   } = useDepartments();
 
@@ -61,7 +61,7 @@ export default function Home() {
   const error =
     AuthError ||
     UsersError ||
-    DepartemtsError ||
+    DepartmentsError ||
     CoursesError ||
     SemestersError;
   const data = Users && Departments && Courses && Semesters;

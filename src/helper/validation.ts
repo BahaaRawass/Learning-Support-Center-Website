@@ -1,8 +1,8 @@
 import type { StudentInput } from "@/types/students";
 import type { UserInput } from "@/types/users";
 import type { BookingInput } from "@/types/booking";
-import type { StaffInput } from "@/types/Student Affiars/support_center_staff";
-import type { SemesterInput } from "@/types/Student Affiars/semesters";
+import type { StaffInput } from "@/types/Student Affairs/support_center_staff";
+import type { SemesterInput } from "@/types/Student Affairs/semesters";
 
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 

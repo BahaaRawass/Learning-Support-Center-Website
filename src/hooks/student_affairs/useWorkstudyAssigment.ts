@@ -2,17 +2,17 @@ import {
   addWorkstudyAssignment,
   deleteWorkstudyAssignment,
   fetchWorkstudyAssignments,
-} from "@/services/student_affairs/WorkstudyAssigmentService";
+} from "@/services/student_affairs/WorkstudyAssignmentService";
 import type {
   NewWorkstudyAssignment,
   WorkstudyAssignment,
-} from "@/types/Student Affiars/workstudy_assigment";
+} from "@/types/Student Affairs/workstudy_assignment";
 import type { MutationOptions } from "@/types/types";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-export default function useWorkstudyAssigment() {
+export default function useWorkstudyAssignment() {
   const queryClient = useQueryClient();
 
   const [Loading, setLoading] = useState<boolean>(false);
@@ -23,7 +23,7 @@ export default function useWorkstudyAssigment() {
     error: QueryError,
     isLoading,
   } = useQuery({
-    queryKey: ["workstudy-assigments"],
+    queryKey: ["workstudy-assignments"],
     queryFn: fetchWorkstudyAssignments,
   });
 
@@ -35,7 +35,7 @@ export default function useWorkstudyAssigment() {
     mutationFn: addWorkstudyAssignment,
     onMutate: () => setLoading(true),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["workstudy-assigments"] }),
+      queryClient.invalidateQueries({ queryKey: ["workstudy-assignments"] }),
     onSettled: (_data, error) => {
       if (error) setError(error);
       setLoading(false);
@@ -50,7 +50,7 @@ export default function useWorkstudyAssigment() {
     mutationFn: deleteWorkstudyAssignment,
     onMutate: () => setLoading(true),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["workstudy-assigments"] }),
+      queryClient.invalidateQueries({ queryKey: ["workstudy-assignments"] }),
     onSettled: (_data, error) => {
       if (error) setError(error);
       setLoading(false);
