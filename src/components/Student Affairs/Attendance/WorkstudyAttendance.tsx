@@ -32,7 +32,7 @@ import type { WorkstudyAssignment } from "@/types/Student Affairs/workstudy_assi
 import type { MutationOptions } from "@/types/types";
 import type { TimeSlot, User } from "@/types/users";
 import { PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 type WorkstudyAttendanceProps = {
@@ -63,11 +63,6 @@ export default function WorkstudyAttendance({
   UpdateBulkAttendance,
 }: WorkstudyAttendanceProps) {
   const [SearchParams, setSearchParams] = useSearchParams();
-  const [SemesterId, setSemesterId] = useState<Semester["id"]>(
-    SearchParams.get("semesterId")
-      ? parseInt(SearchParams.get("semesterId") || "")
-      : NaN,
-  );
   const [AttendanceData, setAttendanceData] = useState<Attendance[]>([]);
   const [WorkstudyAssignment, setWorkstudyAssignment] =
     useState<WorkstudyAssignment | null>(null);
@@ -75,13 +70,19 @@ export default function WorkstudyAttendance({
   const [SelectedCheckings, setSelectedCheckings] = useState<
     Attendance["id"][]
   >([]);
-  useEffect(() => {
-    if (isNaN(SemesterId)) return;
 
+  const semesterId = useMemo<number | null>(() => {
+    const rawId = SearchParams.get("semesterId");
+    const parsed = rawId ? parseInt(rawId) : NaN;
+    return isNaN(parsed) ? null : parsed;
+  }, [SearchParams]);
+
+  useEffect(() => {
     async function fetchAttendanceData() {
+      if (semesterId === null) return;
       setLoading(true);
       const workstudyAssignment = await fetchAssignmentByUserSemester({
-        semesterId: SemesterId,
+        semesterId: semesterId,
         userId,
       });
       setWorkstudyAssignment(workstudyAssignment);
@@ -93,11 +94,11 @@ export default function WorkstudyAttendance({
       setLoading(false);
     }
     fetchAttendanceData();
-  }, [SemesterId, userId]);
+  }, [semesterId, userId]);
 
   async function handleCreateAttendanceSheet() {
-    if (Loading || !SemesterId || !WorkstudyAssignment) return;
-    const Semester = Semesters.find((semester) => semester.id === SemesterId);
+    if (Loading || semesterId === null || !WorkstudyAssignment) return;
+    const Semester = Semesters.find((semester) => semester.id === semesterId);
 
     if (!Semester) return alert("Please select a semester first.");
 
@@ -161,12 +162,11 @@ export default function WorkstudyAttendance({
     }
   }
 
-  function handleOnChange(value: string) {
-    setSemesterId(parseInt(value));
-    setSearchParams((searchparams) => {
-      searchparams.set("semesterId", value);
-      return searchparams;
-    });
+  function getSemester(semesterId: Semester["id"] | null) {
+    if (semesterId === null) return "Unknown Semester";
+    const Semester = Semesters.find((semester) => semester.id === semesterId);
+    if (!Semester) return "Unknown Semester";
+    return `${Semester.term} ${Semester.year}`;
   }
 
   return (
@@ -174,8 +174,13 @@ export default function WorkstudyAttendance({
       <Field>
         <FieldLabel htmlFor="semester-select">Select Semester</FieldLabel>
         <Select
-          value={isNaN(SemesterId) ? "" : String(SemesterId)}
-          onValueChange={handleOnChange}
+          value={semesterId === null ? "" : String(semesterId)}
+          onValueChange={(value) =>
+            setSearchParams((searchparams) => {
+              searchparams.set("semesterId", value);
+              return searchparams;
+            })
+          }
           disabled={Loading}
         >
           <SelectTrigger id="semester-select">
@@ -207,7 +212,7 @@ export default function WorkstudyAttendance({
           <Button
             className="btn-primary p-5 text-lg"
             onClick={handleCreateAttendanceSheet}
-            disabled={Loading || !SemesterId}
+            disabled={Loading || semesterId === null}
             type="button"
           >
             {Loading ? (
@@ -222,29 +227,53 @@ export default function WorkstudyAttendance({
       ) : (
         <div className="mt-5 flex flex-col justify-between gap-2">
           <div className="flex justify-between items-center">
-            <p>
-              {AttendanceData.length} Attendance Records Found for this
-              semester.
-              <br />
-              You can view and update your attendance records below.
-            </p>
+            {semesterId !== null && (
+              <p>
+                {AttendanceData.length} Attendance Records Found for{" "}
+                {getSemester(semesterId)}.
+                <br />
+                You can view and update your attendance records below.
+              </p>
+            )}
             <div className="flex justify-center items-center gap-5">
               <Label
                 htmlFor="select-all"
-                className="text-[16px] cursor-pointer"
+                className="text-[16px] cursor-pointer aria-disabled:cursor-not-allowed"
+                aria-disabled={
+                  Loading ||
+                  AttendanceData.length === 0 ||
+                  AttendanceData.every(
+                    (attendance) => attendance.checked_in_at !== null,
+                  )
+                }
               >
                 Select All
               </Label>
               <Checkbox
                 id="select-all"
                 className={`${SelectedCheckings.length === AttendanceData.length ? "btn-primary" : ""} cursor-pointer rounded-sm size-6`}
-                checked={SelectedCheckings.length === AttendanceData.length}
+                checked={
+                  SelectedCheckings.length ===
+                  AttendanceData.filter(
+                    (attendance) => attendance.checked_in_at === null,
+                  ).length
+                }
                 onCheckedChange={(checked) =>
                   checked
-                    ? setSelectedCheckings(AttendanceData.map((a) => a.id))
+                    ? setSelectedCheckings(
+                        AttendanceData.filter(
+                          (attendance) => attendance.checked_in_at === null,
+                        ).map((attendance) => attendance.id),
+                      )
                     : setSelectedCheckings([])
                 }
-                disabled={Loading || AttendanceData.length === 0}
+                disabled={
+                  Loading ||
+                  AttendanceData.length === 0 ||
+                  AttendanceData.every(
+                    (attendance) => attendance.checked_in_at !== null,
+                  )
+                }
               />
               <Button
                 className="btn-primary text-[16px] p-5"

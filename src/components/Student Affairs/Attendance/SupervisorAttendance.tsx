@@ -33,7 +33,7 @@ import type { WorkstudyAssignment } from "@/types/Student Affairs/workstudy_assi
 import type { MutationOptions } from "@/types/types";
 import type { User } from "@/types/users";
 import type { Session } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 type SupervisorAttendanceProps = {
@@ -61,11 +61,6 @@ export default function SupervisorAttendance({
   UpdateBulkAttendance,
 }: SupervisorAttendanceProps) {
   const [SearchParams, setSearchParams] = useSearchParams();
-  const [SemesterId, setSemesterId] = useState<Semester["id"]>(
-    SearchParams.get("semesterId")
-      ? parseInt(SearchParams.get("semesterId") || "")
-      : NaN,
-  );
   const [WorkstudyAssignments, setWorkstudyAssignments] = useState<
     WorkstudyAssignment[]
   >([]);
@@ -75,20 +70,25 @@ export default function SupervisorAttendance({
     Attendance["id"][]
   >([]);
 
+  const semesterId = useMemo<number | null>(() => {
+    const rawId = SearchParams.get("semesterId");
+    const parsed = rawId ? parseInt(rawId) : NaN;
+    return isNaN(parsed) ? null : parsed;
+  }, [SearchParams]);
+
   const isSearchActive = SearchParams.has("assignmentId");
   const assignmentId = parseInt(SearchParams.get("assignmentId") || "");
 
   useEffect(() => {
-    if (isNaN(SemesterId)) return;
-
     async function fetchWorkstudyAssignments() {
+      if (semesterId === null) return;
       setLoading(true);
-      const workstudyAssignment = await fetchAssignmentsBySemester(SemesterId);
+      const workstudyAssignment = await fetchAssignmentsBySemester(semesterId);
       setWorkstudyAssignments(workstudyAssignment);
       setLoading(false);
     }
     fetchWorkstudyAssignments();
-  }, []);
+  }, [semesterId]);
 
   useEffect(() => {
     if (isNaN(assignmentId)) return;
@@ -102,16 +102,6 @@ export default function SupervisorAttendance({
 
     fetchAttendanceData();
   }, [assignmentId]);
-
-  function handleOnChange(value: string) {
-    const semesterId = parseInt(value);
-    setSemesterId(semesterId);
-    setSearchParams((searchparams) => {
-      searchparams.delete("assignmentId");
-      searchparams.set("semesterId", value);
-      return searchparams;
-    });
-  }
 
   async function handleUpdateAttendance(status: Attendance["status"]) {
     if (Loading || SelectedCheckings.length === 0 || status === "WAITING")
@@ -151,9 +141,10 @@ export default function SupervisorAttendance({
     );
   }
 
-  function getSemester(semesterId: Semester["id"]) {
+  function getSemester(semesterId: Semester["id"] | null) {
+    if (semesterId === null) return "Unknown Semester";
     const Semester = Semesters.find((semester) => semester.id === semesterId);
-    if (!Semester) return;
+    if (!Semester) return "Unknown Semester";
     return `${Semester.term} ${Semester.year}`;
   }
 
@@ -176,8 +167,14 @@ export default function SupervisorAttendance({
       <Field>
         <FieldLabel htmlFor="semester-select">Select Semester</FieldLabel>
         <Select
-          value={isNaN(SemesterId) ? "" : String(SemesterId)}
-          onValueChange={handleOnChange}
+          value={semesterId === null ? "" : String(semesterId)}
+          onValueChange={(value) =>
+            setSearchParams((searchparams) => {
+              searchparams.delete("assignmentId");
+              searchparams.set("semesterId", value);
+              return searchparams;
+            })
+          }
           disabled={Loading}
         >
           <SelectTrigger id="semester-select">
@@ -202,7 +199,7 @@ export default function SupervisorAttendance({
 
       {WorkstudyAssignments.length === 0 ? (
         <p className="mt-5">
-          No workstudy assignments found for {getSemester(SemesterId)}.
+          No workstudy assignments found for {getSemester(semesterId)}.
         </p>
       ) : isSearchActive ? (
         <div className="mt-5">
@@ -228,7 +225,7 @@ export default function SupervisorAttendance({
               <p className="mt-5">
                 No attendance records found for{" "}
                 {getDisplaynameFromAssignment(assignmentId)}'s{" "}
-                {getSemester(SemesterId)} assignment.
+                {getSemester(semesterId)} assignment.
               </p>
             ) : (
               <div className="mt-5 flex items-center justify-between">
@@ -240,20 +237,42 @@ export default function SupervisorAttendance({
                   <div className="flex justify-center items-center gap-2">
                     <Label
                       htmlFor="select-all"
-                      className="text-[16px] cursor-pointer"
+                      className="text-[16px] cursor-pointer aria-disabled:cursor-not-allowed"
+                      aria-disabled={
+                        Loading ||
+                        AttendanceData.length === 0 ||
+                        AttendanceData.every(
+                          (attendance) => attendance.reviewed_by !== null,
+                        )
+                      }
                     >
                       Select All
                     </Label>
                     <Checkbox
                       id="select-all"
-                      disabled={AttendanceData.length === 0 || Loading}
+                      disabled={
+                        AttendanceData.length === 0 ||
+                        Loading ||
+                        AttendanceData.every(
+                          (attendance) => attendance.reviewed_at !== null,
+                        )
+                      }
                       checked={
-                        SelectedCheckings.length === AttendanceData.length
+                        SelectedCheckings.length ===
+                        AttendanceData.filter(
+                          (attendance) =>
+                            attendance.checked_in_at !== null &&
+                            attendance.reviewed_at === null,
+                        ).length
                       }
                       onCheckedChange={(checked) =>
                         checked
                           ? setSelectedCheckings(
-                              AttendanceData.map((a) => a.id),
+                              AttendanceData.filter(
+                                (attendance) =>
+                                  attendance.reviewed_at === null &&
+                                  attendance.checked_in_at !== null,
+                              ).map((attendance) => attendance.id),
                             )
                           : setSelectedCheckings([])
                       }
@@ -291,35 +310,47 @@ export default function SupervisorAttendance({
 
             {AttendanceData.length > 0 && (
               <FieldGroup className="mt-5">
-                {AttendanceData.filter(
-                  (attendance) =>
-                    attendance.checked_in_at && attendance.status === "WAITING",
-                ).map((attendance) => {
+                {AttendanceData.map((attendance) => {
                   const sessionBegin = new Date(attendance.session_begin);
                   const DayofWeek = sessionBegin.getDay();
                   const NameDay = WEEKDAY_NAMES[DayofWeek];
                   return (
                     <Field key={attendance.id} className="w-full!">
                       <FieldLabel
-                        className={`rounded-lg cursor-pointer`}
+                        className="rounded-lg cursor-pointer aria-disabled:cursor-not-allowed"
                         htmlFor={`attendance-${attendance.id}`}
+                        aria-disabled={
+                          attendance.status !== "WAITING" ||
+                          Loading ||
+                          attendance.reviewed_at !== null ||
+                          attendance.checked_in_at === null
+                        }
                       >
-                        <Item key={attendance.id} className="mb-2">
+                        <Item className="mb-2">
                           <ItemContent>
                             <ItemTitle>{NameDay}</ItemTitle>
                             <ItemDescription>
                               {formatDate(attendance.session_begin)} -{" "}
                               {formatDate(attendance.session_end)}
+                              <br />
+                              Checked-in at:{" "}
+                              {attendance.checked_in_at
+                                ? `Checked in at: ${formatDate(attendance.checked_in_at)}`
+                                : "Not checked in yet"}
                             </ItemDescription>
                           </ItemContent>
                           <ItemActions>
-                            Checked in at:{" "}
-                            {formatDate(attendance.checked_in_at!)}
+                            {attendance.reviewed_at
+                              ? `Reviewed at: ${formatDate(attendance.reviewed_at)}`
+                              : "Not reviewed yet"}
                             <Checkbox
                               className={`${SelectedCheckings.includes(attendance.id) ? "bg-primary" : ""} cursor-pointer rounded-sm size-6`}
                               id={`attendance-${attendance.id}`}
                               disabled={
-                                attendance.status !== "WAITING" || Loading
+                                attendance.status !== "WAITING" ||
+                                Loading ||
+                                attendance.reviewed_at !== null ||
+                                attendance.checked_in_at === null
                               }
                               checked={SelectedCheckings.includes(
                                 attendance.id,
@@ -350,7 +381,7 @@ export default function SupervisorAttendance({
       ) : (
         <div className="mt-5">
           {WorkstudyAssignments.length} workstudy assignments found for{" "}
-          {getSemester(SemesterId)}. Choose one to below to view the check-in
+          {getSemester(semesterId)}. Choose one to below to view the check-in
           attendance records for that assignment.
           <br />
           <div className="mt-5 flex flex-col gap-2">

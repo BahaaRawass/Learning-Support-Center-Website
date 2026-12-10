@@ -18,7 +18,7 @@ import type { Attendance } from "@/types/Student Affairs/attendance";
 import type { Semester } from "@/types/Student Affairs/semesters";
 import type { User } from "@/types/users";
 import { DownloadIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 type AffairsAttendanceProps = {
@@ -31,23 +31,23 @@ export default function AffairsAttendance({
   Users,
 }: AffairsAttendanceProps) {
   const [SearchParams, setSearchParams] = useSearchParams();
-  const [SemesterId, setSemesterId] = useState<Semester["id"]>(
-    SearchParams.get("semesterId")
-      ? parseInt(SearchParams.get("semesterId") || "")
-      : NaN,
-  );
   const [Loading, setLoading] = useState<boolean>(false);
   const [AttendanceData, setAttendanceData] = useState<Attendance[]>([]);
 
   const { Settings } = useSettingsContext();
 
-  useEffect(() => {
-    if (isNaN(SemesterId)) return;
+  const semesterId = useMemo<number | null>(() => {
+    const rawId = SearchParams.get("semesterId");
+    const parsed = rawId ? parseInt(rawId) : NaN;
+    return isNaN(parsed) ? null : parsed;
+  }, [SearchParams]);
 
+  useEffect(() => {
     async function fetchAttendanceData() {
+      if (semesterId === null) return;
       setLoading(true);
 
-      const assignments = await fetchAssignmentsBySemester(SemesterId);
+      const assignments = await fetchAssignmentsBySemester(semesterId);
 
       const attendanceData: Attendance[] = [];
       for (const assignment of assignments) {
@@ -61,21 +61,12 @@ export default function AffairsAttendance({
     }
 
     fetchAttendanceData();
-  }, [SemesterId]);
+  }, [semesterId]);
 
-  function handleOnChange(value: string) {
-    const semesterId = parseInt(value);
-    setSemesterId(semesterId);
-    setSearchParams((searchparams) => {
-      searchparams.delete("assignmentId");
-      searchparams.set("semesterId", value);
-      return searchparams;
-    });
-  }
-
-  function getSemester(semesterId: Semester["id"]) {
+  function getSemester(semesterId: Semester["id"] | null) {
+    if (semesterId === null) return "Unknown Semester";
     const Semester = Semesters.find((semester) => semester.id === semesterId);
-    if (!Semester) return;
+    if (!Semester) return "Unknown Semester";
     return `${Semester.term} ${Semester.year}`;
   }
 
@@ -119,7 +110,7 @@ export default function AffairsAttendance({
     exportData(
       formatted_data,
       Settings.exportFormat,
-      `Attendance_${getSemester(SemesterId)}`,
+      `Attendance_${getSemester(semesterId)}`,
     );
   }
 
@@ -130,8 +121,14 @@ export default function AffairsAttendance({
       <Field className="m-5 ml-0!">
         <FieldLabel htmlFor="semester-select">Select Semester</FieldLabel>
         <Select
-          value={isNaN(SemesterId) ? "" : String(SemesterId)}
-          onValueChange={handleOnChange}
+          value={semesterId === null ? "" : String(semesterId)}
+          onValueChange={(value) =>
+            setSearchParams((searchparams) => {
+              searchparams.delete("assignmentId");
+              searchparams.set("semesterId", value);
+              return searchparams;
+            })
+          }
           disabled={Loading}
         >
           <SelectTrigger id="semester-select">
@@ -154,8 +151,8 @@ export default function AffairsAttendance({
         </Select>
       </Field>
       <div className="flex flex-col gap-2">
-        Found {AttendanceData.length} attendance records for the{" "}
-        {getSemester(SemesterId)} semester.
+        {semesterId !== null &&
+          `Found ${AttendanceData.length} attendance records for the ${getSemester(semesterId)} semester.`}
         <Button
           className="btn-primary w-fit"
           disabled={AttendanceData.length === 0 || Loading}

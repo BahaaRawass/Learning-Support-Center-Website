@@ -71,7 +71,7 @@ export async function fetchCheckedInAttendanceByAssignmentId(
     .from("Attendance")
     .select("*")
     .eq("assignment_id", assignmentId)
-    .eq("status", "WAITING")
+    // .eq("status", "WAITING")
     .order("session_begin", { ascending: true })) as Data<Attendance[]>;
 
   if (error) throw error;
