@@ -15,7 +15,7 @@ import { useNavigate } from "react-router-dom";
 export default function Attendance() {
   useDocumentTitle("Workstudy Attendance");
 
-  const { Session, Loading: AuthLoading, Error: AuthError } = useAuth();
+  const { Session, Loading: AuthLoading, Error: AuthError, SendEmail } = useAuth();
   const {
     Semesters,
     Loading: SemesterLoading,
@@ -66,10 +66,13 @@ export default function Attendance() {
 
       {Session.user.app_metadata.role === "workstudy" && (
         <WorkstudyAttendance
+          Semesters={Semesters}
           userId={Session.user.id}
+          Users={Users}
+          SendEmail={SendEmail}
           AddBulkAttendance={AddBulkAttendance}
           UpdateBulkAttendance={UpdateBulkAttendance}
-          Semesters={Semesters}
+
         />
       )}
       {Session.user.app_metadata.role === "admin" && (
@@ -78,6 +81,7 @@ export default function Attendance() {
           Users={Users}
           Session={Session}
           UpdateBulkAttendance={UpdateBulkAttendance}
+          SendEmail={SendEmail}
         />
       )}
       {Session.user.app_metadata.role === "student_affairs" && (

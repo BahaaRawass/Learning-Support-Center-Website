@@ -37,6 +37,17 @@ import { useSearchParams } from "react-router-dom";
 
 type WorkstudyAttendanceProps = {
   Semesters: Semester[];
+  userId: User["id"];
+  Users: User[];
+  SendEmail: (
+    to: string,
+    from: string,
+    subject: string,
+    message: string,
+    replyto?: string | undefined,
+    buttontext?: string | undefined,
+    buttonAction?: string | undefined,
+  ) => Promise<boolean>;
   AddBulkAttendance: (
     attendance: NewAttendance[],
     options?: MutationOptions<Attendance[], NewAttendance[]>,
@@ -53,12 +64,13 @@ type WorkstudyAttendanceProps = {
       }
     >,
   ) => Promise<Attendance[] | null>;
-  userId: User["id"];
 };
 
 export default function WorkstudyAttendance({
   userId,
   Semesters,
+  Users,
+  SendEmail,
   AddBulkAttendance,
   UpdateBulkAttendance,
 }: WorkstudyAttendanceProps) {
@@ -139,9 +151,28 @@ export default function WorkstudyAttendance({
       SelectedCheckings,
       userId,
       {
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
           setAttendanceData((prev) => [...prev, ...data]);
           setSelectedCheckings([]);
+
+          const Supervisor = Users.find(
+            (user) => user.id === WorkstudyAssignment!.supervisor_id,
+          );
+
+          const Workstudy = Users.find((user) => user.id === userId);
+          console.log("Sending email...");
+
+          await SendEmail(
+            Supervisor!.email,
+            import.meta.env.VITE_RESEND_FROM_EMAIL,
+            "Workstudy Attendance Update",
+            `The Workstudy ${Workstudy?.display_name} has checked in for some of their sessions. Please review the attendance records.`,
+            undefined,
+            "Review Attendance",
+            `${window.location.origin}/student-affairs/attendance?semesterId=${semesterId}&assignmentId=${WorkstudyAssignment!.id}`,
+          );
+
+          console.log("Email sent to supervisor:", Supervisor?.email);
         },
         onSettled: (_data, error) => {
           setLoading(false);

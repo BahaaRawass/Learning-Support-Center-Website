@@ -40,6 +40,15 @@ type SupervisorAttendanceProps = {
   Semesters: Semester[];
   Users: User[];
   Session: Session;
+  SendEmail: (
+    to: string,
+    from: string,
+    subject: string,
+    message: string,
+    replyto?: string | undefined,
+    buttontext?: string | undefined,
+    buttonAction?: string | undefined,
+  ) => Promise<boolean>;
   UpdateBulkAttendance: (
     updated_attendance: UpdateAttendance,
     attendanceIDs: Attendance["id"][],
@@ -58,6 +67,7 @@ export default function SupervisorAttendance({
   Semesters,
   Users,
   Session,
+  SendEmail,
   UpdateBulkAttendance,
 }: SupervisorAttendanceProps) {
   const [SearchParams, setSearchParams] = useSearchParams();
@@ -77,7 +87,11 @@ export default function SupervisorAttendance({
   }, [SearchParams]);
 
   const isSearchActive = SearchParams.has("assignmentId");
-  const assignmentId = parseInt(SearchParams.get("assignmentId") || "");
+  const assignmentId = useMemo<number | null>(() => {
+    const rawId = SearchParams.get("assignmentId");
+    const parsed = rawId ? parseInt(rawId) : NaN;
+    return isNaN(parsed) ? null : parsed;
+  }, [SearchParams]);
 
   useEffect(() => {
     async function fetchWorkstudyAssignments() {
@@ -91,9 +105,8 @@ export default function SupervisorAttendance({
   }, [semesterId]);
 
   useEffect(() => {
-    if (isNaN(assignmentId)) return;
-
     async function fetchAttendanceData() {
+      if (assignmentId === null) return;
       setLoading(true);
       const data = await fetchCheckedInAttendanceByAssignmentId(assignmentId);
       setAttendanceData(data);
@@ -129,9 +142,27 @@ export default function SupervisorAttendance({
       SelectedCheckings,
       user.id,
       {
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
           setAttendanceData((prev) => [...prev, ...data]);
           setSelectedCheckings([]);
+
+          const WorkstudyAssignment = WorkstudyAssignments.find(
+            (assignment) => assignment.id === assignmentId,
+          );
+
+          const Workstudy = Users.find(
+            (user) => user.id === WorkstudyAssignment!.user_id,
+          );
+
+          await SendEmail(
+            Workstudy!.email,
+            import.meta.env.VITE_RESEND_FROM_EMAIL,
+            "Attendance Update",
+            `Your Supervisor ${Session.user.app_metadata.display_name} has reviewed some attendance records.`,
+            undefined,
+            "View Attendance Records",
+            `${window.location.origin}/student-affairs/attendance?semesterId=${semesterId}`,
+          );
         },
         onSettled: (_data, error) => {
           setLoading(false);
@@ -203,25 +234,27 @@ export default function SupervisorAttendance({
         </p>
       ) : isSearchActive ? (
         <div className="mt-5">
-          <div className="w-full">
-            Viewing attendance records for{" "}
-            {getDisplaynameFromAssignment(assignmentId)}'s assignment :
-            <Button
-              disabled={Loading}
-              variant="link"
-              onClick={() =>
-                setSearchParams((searchparams) => {
-                  searchparams.delete("assignmentId");
-                  return searchparams;
-                })
-              }
-            >
-              View All Assignments →
-            </Button>
-          </div>
+          {assignmentId !== null && (
+            <div className="w-full">
+              Viewing attendance records for{" "}
+              {getDisplaynameFromAssignment(assignmentId)}'s assignment :
+              <Button
+                disabled={Loading}
+                variant="link"
+                onClick={() =>
+                  setSearchParams((searchparams) => {
+                    searchparams.delete("assignmentId");
+                    return searchparams;
+                  })
+                }
+              >
+                View All Assignments →
+              </Button>
+            </div>
+          )}
 
           <div>
-            {AttendanceData.length === 0 ? (
+            {AttendanceData.length === 0 && assignmentId !== null ? (
               <p className="mt-5">
                 No attendance records found for{" "}
                 {getDisplaynameFromAssignment(assignmentId)}'s{" "}
@@ -229,10 +262,12 @@ export default function SupervisorAttendance({
               </p>
             ) : (
               <div className="mt-5 flex items-center justify-between">
-                <p className="text-[16px]">
-                  Found {AttendanceData.length} Attendance Records for{" "}
-                  {getDisplaynameFromAssignment(assignmentId)}
-                </p>
+                {assignmentId !== null && (
+                  <p className="text-[16px]">
+                    Found {AttendanceData.length} Attendance Records for{" "}
+                    {getDisplaynameFromAssignment(assignmentId)}
+                  </p>
+                )}
                 <div className="flex justify-center items-center gap-5">
                   <div className="flex justify-center items-center gap-2">
                     <Label
