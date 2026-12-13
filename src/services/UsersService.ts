@@ -58,3 +58,15 @@ export async function updateUser({
 
   return data;
 }
+
+export async function fetchUserById(userId: User["id"]) {
+  const { data, error } = (await supabaseClient
+    .from("Users")
+    .select("*")
+    .eq("id", userId)
+    .single()) as Data<User>;
+
+  if (error) throw error;
+
+  return data;
+}

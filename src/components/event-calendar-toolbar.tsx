@@ -7,10 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { MouseEvent } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
+import type { Semester } from "@/types/Student Affairs/semesters";
 
 export interface EventCalendarToolbarProps {
   className?: string;
   controller: CalendarController;
+  Semesters: Semester[];
+  SemesterId: Semester["id"] | null;
+  handleSemesterChange: (semesterId: string) => void;
   availableViews: string[];
   addButton?: {
     isPrimary?: boolean;
@@ -34,8 +47,19 @@ export function EventCalendarToolbar({
   controller,
   availableViews,
   addButton,
+  Semesters,
+  SemesterId,
+  handleSemesterChange,
 }: EventCalendarToolbarProps) {
   const buttons = controller.getButtonState();
+
+  function getSemester(semesterId: Semester["id"] | null) {
+    const Semester = Semesters.find((semester) => semester.id === semesterId);
+
+    if (!Semester) return " unknown semester";
+
+    return `${Semester.term} ${Semester.year}`;
+  }
 
   return (
     <div
@@ -86,6 +110,25 @@ export function EventCalendarToolbar({
         </div>
 
         <div className="text-xl">{controller.view?.title}</div>
+
+        <Select
+          value={SemesterId ? String(SemesterId) : ""}
+          onValueChange={handleSemesterChange}
+        >
+          <SelectTrigger className="bg-white text-black">
+            <SelectValue placeholder="Select a semester" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectLabel>Semesters</SelectLabel>
+              {Semesters.map((semester) => (
+                <SelectItem key={semester.id} value={String(semester.id)}>
+                  {getSemester(semester.id)}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </div>
 
       <Tabs value={controller.view?.type ?? availableViews[0]}>

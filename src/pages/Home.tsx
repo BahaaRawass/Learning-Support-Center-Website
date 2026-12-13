@@ -5,21 +5,32 @@ import LoadingCard from "@/components/loading-card";
 import { SetErrorMessage } from "@/helper/errorhelpers";
 import NavigateToLogin from "@/components/NavigateToLogin";
 import { EventCalendar } from "@/components/event-calendar";
-import type { EventClickInfo } from "@fullcalendar/react";
+import type { EventClickInfo, EventSourceInput } from "@fullcalendar/react";
 import { useUsers } from "@/hooks/useUsers";
 import { CreateCalendarEvents } from "@/helper/calendar";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDepartments } from "@/hooks/useDepartments";
 import { useCourses } from "@/hooks/useCourses";
 import CalendarDialog from "@/components/CalendarDialog";
 import type { CalendarDialogInfo } from "@/types/booking";
 import { useSemesters } from "@/hooks/student_affairs/useSemesters";
+import { useSearchParams } from "react-router-dom";
+import type { User } from "@/types/users";
+import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssignment";
 
 export default function Home() {
   useDocumentTitle("Home");
 
   const [CalendarDialogInfo, setCalendarDialogInfo] =
     useState<CalendarDialogInfo>({ Isopen: false });
+  const [SearchParams, setSearchParams] = useSearchParams();
+  const [Events, setEvents] = useState<EventSourceInput>([]);
+
+  const semesterId = useMemo<number | null>(() => {
+    const rawId = SearchParams.get("semesterId");
+    const parsed = rawId ? parseInt(rawId) : NaN;
+    return isNaN(parsed) ? null : parsed;
+  }, [SearchParams]);
 
   const {
     Session,
@@ -52,19 +63,68 @@ export default function Home() {
     Error: SemestersError,
   } = useSemesters();
 
+  const {
+    WorkstudyAssignments,
+    Loading: AssignmentsLoading,
+    Error: AssignmentsError,
+  } = useWorkstudyAssignment();
+
+  useEffect(() => {
+    if (!semesterId || !Semesters || !Users || !WorkstudyAssignments) return;
+
+    const assignments = WorkstudyAssignments.filter(
+      (assignment) => assignment.semester_id === semesterId,
+    );
+
+    if (!assignments) return;
+
+    const users: User[] = [];
+
+    for (const assignment of assignments) {
+      const user = Users?.find((user) => user.id === assignment.user_id);
+
+      if (!user) continue;
+
+      users.push(user);
+    }
+
+    const Semester = Semesters?.find((semester) => semester.id === semesterId);
+
+    if (!Semester) return;
+
+    const semester_start_date = new Date(Semester.start_date)
+      .toISOString()
+      .split("T")[0];
+
+    const semester_end_date = new Date(Semester.end_date)
+      .toISOString()
+      .split("T")[0];
+
+    const events = CreateCalendarEvents(
+      users,
+      semester_start_date,
+      semester_end_date,
+    );
+
+    setEvents(events);
+  }, [semesterId, Semesters, Users, WorkstudyAssignments]);
+
   const loading =
     AuthLoading ||
-    UsersLoading ||
     DepartmentsLoading ||
     CoursesLoading ||
+    UsersLoading ||
+    AssignmentsLoading ||
     SemestersLoading;
   const error =
     AuthError ||
-    UsersError ||
     DepartmentsError ||
     CoursesError ||
+    UsersError ||
+    AssignmentsError ||
     SemestersError;
-  const data = Users && Departments && Courses && Semesters;
+  const data =
+    Users && Departments && Courses && Semesters && WorkstudyAssignments;
 
   if (loading) {
     return (
@@ -85,20 +145,6 @@ export default function Home() {
   if (!data) {
     return <ErrorCard message="Failed to load required data." />;
   }
-
-  const Semster_Start_Date = new Date(Semesters[0].start_date)
-    .toISOString()
-    .split("T")[0];
-
-  const Semster_End_Date = new Date(Semesters[0].end_date)
-    .toISOString()
-    .split("T")[0];
-
-  const events = CreateCalendarEvents(
-    Users,
-    Semster_Start_Date,
-    Semster_End_Date,
-  );
 
   function handleEventCLick(info: EventClickInfo) {
     const event = info.event;
@@ -142,9 +188,17 @@ export default function Home() {
       </p>
       <EventCalendar
         availableViews={["dayGridMonth", "timeGridWeek", "listWeek"]}
-        events={events}
+        events={Events}
         weekends={false}
         eventClick={handleEventCLick}
+        Semesters={Semesters}
+        SemesterId={semesterId}
+        handleSemesterChange={(semesterId) =>
+          setSearchParams((searchparams) => {
+            searchparams.set("semesterId", semesterId);
+            return searchparams;
+          })
+        }
       />
 
       <CalendarDialog

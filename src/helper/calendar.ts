@@ -115,14 +115,14 @@ export function generateAttendanceSessions(
 
 export function CreateCalendarEvents(
   users: User[],
-  SemisterStart: string,
-  SemisterEnd: string,
+  SemesterStart: string,
+  SemesterEnd: string,
 ): EventSourceInput {
-  const semesterStart = normalizeDate(SemisterStart, "SemisterStart");
-  const semesterEnd = normalizeDate(SemisterEnd, "SemisterEnd");
+  const semesterStart = normalizeDate(SemesterStart, "SemesterStart");
+  const semesterEnd = normalizeDate(SemesterEnd, "SemesterEnd");
 
   if (semesterStart > semesterEnd) {
-    throw new Error("SemisterStart must be before or equal to SemisterEnd.");
+    throw new Error("SemesterStart must be before or equal to SemesterEnd.");
   }
 
   const events: EventSourceInput = [];
@@ -153,7 +153,7 @@ export function CreateCalendarEvents(
         endTime,
         startRecur: semesterStart,
         // FullCalendar's endRecur is exclusive.
-        // Add one day so events can occur on SemisterEnd itself.
+        // Add one day so events can occur on SemesterEnd itself.
         endRecur: (() => {
           const date = new Date(`${semesterEnd}T00:00:00Z`);
           date.setUTCDate(date.getUTCDate() + 1);

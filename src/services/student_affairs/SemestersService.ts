@@ -23,3 +23,15 @@ export async function addSemester(semester: NewSemester) {
   if (error) throw error;
   return data;
 }
+
+export async function fetchSemesterById(semesterId: Semester["id"]) {
+  const { data, error } = (await supabaseClient
+    .from("Semesters")
+    .select("*")
+    .eq("id", semesterId)
+    .single()) as Data<Semester>;
+    
+  if (error) throw error;
+
+  return data;
+}

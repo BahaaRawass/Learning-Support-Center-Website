@@ -40,7 +40,7 @@ import { useSemesters } from "@/hooks/student_affairs/useSemesters";
 import AddWorkstudy from "@/components/AddWorkstudy";
 import { exportData } from "@/lib/exportUtils";
 import { useSettingsContext } from "@/context/SettingsContext";
-import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssigment";
+import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssignment";
 
 export default function WorkStudy() {
   useDocumentTitle("Manage Workstudy");

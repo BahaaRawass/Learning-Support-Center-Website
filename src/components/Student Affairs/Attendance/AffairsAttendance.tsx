@@ -124,7 +124,6 @@ export default function AffairsAttendance({
           value={semesterId === null ? "" : String(semesterId)}
           onValueChange={(value) =>
             setSearchParams((searchparams) => {
-              searchparams.delete("assignmentId");
               searchparams.set("semesterId", value);
               return searchparams;
             })
