@@ -7,6 +7,7 @@ import WorkstudyAttendance from "@/components/Student Affairs/Attendance/Workstu
 import { SetErrorMessage } from "@/helper/errorhelpers";
 import { useAttendance } from "@/hooks/student_affairs/UseAttendance";
 import { useSemesters } from "@/hooks/student_affairs/useSemesters";
+import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssignment";
 import { useAuth } from "@/hooks/useAuth";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useUsers } from "@/hooks/useUsers";
@@ -15,7 +16,12 @@ import { useNavigate } from "react-router-dom";
 export default function Attendance() {
   useDocumentTitle("Workstudy Attendance");
 
-  const { Session, Loading: AuthLoading, Error: AuthError, SendEmail } = useAuth();
+  const {
+    Session,
+    Loading: AuthLoading,
+    Error: AuthError,
+    SendEmail,
+  } = useAuth();
   const {
     Semesters,
     Loading: SemesterLoading,
@@ -26,12 +32,33 @@ export default function Attendance() {
     Loading: UsersLoading,
     Error: UsersError,
   } = useUsers(Session?.user);
-  const { AddBulkAttendance, UpdateBulkAttendance } = useAttendance();
+  const {
+    AddBulkAttendance,
+    UpdateBulkAttendance,
+    Attendance,
+    Error: AttendanceError,
+    Loading: AttendanceLoading,
+  } = useAttendance();
+  const {
+    WorkstudyAssignments,
+    Loading: AssignmentsLoading,
+    Error: AssignmentsError,
+  } = useWorkstudyAssignment();
   const navigate = useNavigate();
 
-  const loading = AuthLoading || SemesterLoading || UsersLoading;
-  const error = AuthError || SemesterError || UsersError;
-  const data = Semesters && Users;
+  const loading =
+    AuthLoading ||
+    SemesterLoading ||
+    UsersLoading ||
+    AttendanceLoading ||
+    AssignmentsLoading;
+  const error =
+    AuthError ||
+    SemesterError ||
+    UsersError ||
+    AttendanceError ||
+    AssignmentsError;
+  const data = Semesters && Users && Attendance && WorkstudyAssignments;
 
   if (loading)
     return (
@@ -69,10 +96,11 @@ export default function Attendance() {
           Semesters={Semesters}
           userId={Session.user.id}
           Users={Users}
+          WorkstudyAssignments={WorkstudyAssignments}
+          Attendance={Attendance}
           SendEmail={SendEmail}
           AddBulkAttendance={AddBulkAttendance}
           UpdateBulkAttendance={UpdateBulkAttendance}
-
         />
       )}
       {Session.user.app_metadata.role === "admin" && (
@@ -80,12 +108,19 @@ export default function Attendance() {
           Semesters={Semesters}
           Users={Users}
           Session={Session}
+          Attendance={Attendance}
+          WorkstudyAssignments={WorkstudyAssignments}
           UpdateBulkAttendance={UpdateBulkAttendance}
           SendEmail={SendEmail}
         />
       )}
       {Session.user.app_metadata.role === "student_affairs" && (
-        <AffairsAttendance Semesters={Semesters} Users={Users} />
+        <AffairsAttendance
+          Semesters={Semesters}
+          Users={Users}
+          Attendance={Attendance}
+          WorkstudyAssignments={WorkstudyAssignments}
+        />
       )}
     </>
   );

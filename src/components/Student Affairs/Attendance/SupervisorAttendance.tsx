@@ -22,8 +22,6 @@ import {
 } from "@/components/ui/select";
 import { WEEKDAY_NAMES } from "@/helper/calendar";
 import { formatDate, GetInitials } from "@/helper/functions";
-import { fetchCheckedInAttendanceByAssignmentId } from "@/services/student_affairs/AttendanceService";
-import { fetchAssignmentsBySemester } from "@/services/student_affairs/WorkstudyAssignmentService";
 import type {
   Attendance,
   UpdateAttendance,
@@ -40,6 +38,8 @@ type SupervisorAttendanceProps = {
   Semesters: Semester[];
   Users: User[];
   Session: Session;
+  Attendance: Attendance[];
+  WorkstudyAssignments: WorkstudyAssignment[];
   SendEmail: (
     to: string,
     from: string,
@@ -67,13 +67,13 @@ export default function SupervisorAttendance({
   Semesters,
   Users,
   Session,
+  Attendance,
+  WorkstudyAssignments,
   SendEmail,
   UpdateBulkAttendance,
 }: SupervisorAttendanceProps) {
   const [SearchParams, setSearchParams] = useSearchParams();
-  const [WorkstudyAssignments, setWorkstudyAssignments] = useState<
-    WorkstudyAssignment[]
-  >([]);
+  const [Assignments, setAssignments] = useState<WorkstudyAssignment[]>([]);
   const [Loading, setLoading] = useState<boolean>(false);
   const [AttendanceData, setAttendanceData] = useState<Attendance[]>([]);
   const [SelectedCheckings, setSelectedCheckings] = useState<
@@ -94,26 +94,23 @@ export default function SupervisorAttendance({
   }, [SearchParams]);
 
   useEffect(() => {
-    async function fetchWorkstudyAssignments() {
-      if (semesterId === null) return;
-      setLoading(true);
-      const workstudyAssignment = await fetchAssignmentsBySemester(semesterId);
-      setWorkstudyAssignments(workstudyAssignment);
-      setLoading(false);
-    }
-    fetchWorkstudyAssignments();
+    if (semesterId === null) return;
+    const workstudyAssignment = WorkstudyAssignments.filter(
+      (assignment) => assignment.semester_id === semesterId,
+    );
+    setAssignments(workstudyAssignment);
   }, [semesterId]);
 
   useEffect(() => {
-    async function fetchAttendanceData() {
-      if (assignmentId === null) return;
-      setLoading(true);
-      const data = await fetchCheckedInAttendanceByAssignmentId(assignmentId);
-      setAttendanceData(data);
-      setLoading(false);
-    }
+    if (assignmentId === null) return;
 
-    fetchAttendanceData();
+    const data = Attendance.filter(
+      (attendance) =>
+        attendance.checked_in_at !== null &&
+        attendance.assignment_id === assignmentId,
+    );
+
+    setAttendanceData(data);
   }, [assignmentId]);
 
   async function handleUpdateAttendance(status: Attendance["status"]) {
@@ -121,7 +118,7 @@ export default function SupervisorAttendance({
       return;
     setLoading(true);
 
-    const Assignment = WorkstudyAssignments.find(
+    const Assignment = Assignments.find(
       (assignment) => assignment.id === assignmentId,
     );
 
@@ -146,7 +143,7 @@ export default function SupervisorAttendance({
           setAttendanceData((prev) => [...prev, ...data]);
           setSelectedCheckings([]);
 
-          const WorkstudyAssignment = WorkstudyAssignments.find(
+          const WorkstudyAssignment = Assignments.find(
             (assignment) => assignment.id === assignmentId,
           );
 
@@ -182,7 +179,7 @@ export default function SupervisorAttendance({
   function getDisplaynameFromAssignment(
     assignmentId: WorkstudyAssignment["id"],
   ) {
-    const assignment = WorkstudyAssignments.find(
+    const assignment = Assignments.find(
       (assignment) => assignment.id === assignmentId,
     );
     if (!assignment) return;
@@ -228,7 +225,7 @@ export default function SupervisorAttendance({
         </Select>
       </Field>
 
-      {WorkstudyAssignments.length === 0 ? (
+      {Assignments.length === 0 ? (
         <p className="mt-5">
           No workstudy assignments found for {getSemester(semesterId)}.
         </p>
@@ -415,12 +412,12 @@ export default function SupervisorAttendance({
         </div>
       ) : (
         <div className="mt-5">
-          {WorkstudyAssignments.length} workstudy assignments found for{" "}
+          {Assignments.length} workstudy assignments found for{" "}
           {getSemester(semesterId)}. Choose one to below to view the check-in
           attendance records for that assignment.
           <br />
           <div className="mt-5 flex flex-col gap-2">
-            {WorkstudyAssignments.map((assignment) => {
+            {Assignments.map((assignment) => {
               const User = Users.find((user) => user.id === assignment.user_id);
               const displayname = User?.display_name || "";
 

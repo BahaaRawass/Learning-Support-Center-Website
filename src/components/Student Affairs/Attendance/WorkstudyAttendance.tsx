@@ -20,8 +20,6 @@ import {
 } from "@/components/ui/select";
 import { generateAttendanceSessions, WEEKDAY_NAMES } from "@/helper/calendar";
 import { formatDate } from "@/helper/functions";
-import { fetchAttendanceByAssignmentId } from "@/services/student_affairs/AttendanceService";
-import { fetchAssignmentByUserSemester } from "@/services/student_affairs/WorkstudyAssignmentService";
 import type {
   Attendance,
   NewAttendance,
@@ -39,6 +37,8 @@ type WorkstudyAttendanceProps = {
   Semesters: Semester[];
   userId: User["id"];
   Users: User[];
+  Attendance: Attendance[];
+  WorkstudyAssignments: WorkstudyAssignment[];
   SendEmail: (
     to: string,
     from: string,
@@ -70,6 +70,8 @@ export default function WorkstudyAttendance({
   userId,
   Semesters,
   Users,
+  Attendance,
+  WorkstudyAssignments,
   SendEmail,
   AddBulkAttendance,
   UpdateBulkAttendance,
@@ -90,22 +92,21 @@ export default function WorkstudyAttendance({
   }, [SearchParams]);
 
   useEffect(() => {
-    async function fetchAttendanceData() {
-      if (semesterId === null) return;
-      setLoading(true);
-      const workstudyAssignment = await fetchAssignmentByUserSemester({
-        semesterId: semesterId,
-        userId,
-      });
-      setWorkstudyAssignment(workstudyAssignment);
+    if (semesterId === null) return;
 
-      const AttendanceData = await fetchAttendanceByAssignmentId(
-        workstudyAssignment.id,
-      );
-      setAttendanceData(AttendanceData);
-      setLoading(false);
-    }
-    fetchAttendanceData();
+    const workstudyAssignment = WorkstudyAssignments.find(
+      (assignment) =>
+        assignment.semester_id === semesterId && assignment.user_id === userId,
+    );
+
+    if (!workstudyAssignment) return;
+    setWorkstudyAssignment(workstudyAssignment);
+
+    const attendance = Attendance.filter(
+      (assignment) => assignment.assignment_id === workstudyAssignment.id,
+    );
+
+    setAttendanceData(attendance);
   }, [semesterId, userId]);
 
   async function handleCreateAttendanceSheet() {
