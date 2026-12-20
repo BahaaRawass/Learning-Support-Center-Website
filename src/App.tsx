@@ -1,9 +1,8 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { Suspense, type ReactNode, lazy } from "react";
+import { Suspense, lazy } from "react";
 import MainLayout from "./layouts/MainLayout.tsx";
 import AuthLayout from "./layouts/AuthLayout.tsx";
-import LoadingCard from "./components/loading-card.tsx";
-import SupportCenterStaff from "./pages/StudentAffairs/SupportCenterStaff.tsx";
+import SkeletonCard from "./components/SkeletonCard.tsx";
 
 const Login = lazy(() => import("./pages/AuthPages/Login.tsx"));
 const WorkStudy = lazy(() => import("./pages/WorkStudy.tsx"));
@@ -17,16 +16,13 @@ const ResetPassword = lazy(() => import("./pages/AuthPages/ResetPassword.tsx"));
 const Support = lazy(() => import("./pages/Support.tsx"));
 const About = lazy(() => import("./pages/StudentAffairs/About.tsx"));
 const Bookings = lazy(() => import("./pages/Bookings.tsx"));
-const Attendance = lazy(
-  () => import("./pages/StudentAffairs/Attendance.tsx"),
+const Attendance = lazy(() => import("./pages/StudentAffairs/Attendance.tsx"));
+const SupportCenterStaff = lazy(
+  () => import("./pages/StudentAffairs/SupportCenterStaff.tsx"),
 );
 
-function SuspensePage({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={<LoadingCard message="Loading Page..." />}>
-      {children}
-    </Suspense>
-  );
+function SuspensePage({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<SkeletonCard />}>{children}</Suspense>;
 }
 
 const router = createBrowserRouter([
@@ -116,14 +112,7 @@ const router = createBrowserRouter([
           </SuspensePage>
         ),
       },
-      {
-        path: "*",
-        element: (
-          <SuspensePage>
-            <NotFound />
-          </SuspensePage>
-        ),
-      },
+      { path: "/loading", element: <SkeletonCard /> },
     ],
   },
   {
@@ -155,9 +144,9 @@ const router = createBrowserRouter([
           </SuspensePage>
         ),
       },
-      { path: "*", element: <NotFound /> },
     ],
   },
+  { path: "*", element: <NotFound /> },
 ]);
 
 export default function App() {

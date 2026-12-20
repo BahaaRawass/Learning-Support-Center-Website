@@ -1,8 +1,8 @@
 import ErrorCard from "@/components/error-card";
 import { FilterModal } from "@/components/FilterModal";
-import LoadingCard from "@/components/loading-card";
 import Modal from "@/components/Modal";
 import NavigateToLogin from "@/components/NavigateToLogin";
+import SkeletonCard from "@/components/SkeletonCard";
 import AddSemester from "@/components/Student Affairs/AddSemester";
 import AddSupervisor from "@/components/Student Affairs/AddSupervisor";
 import { Button } from "@/components/ui/button";
@@ -115,11 +115,7 @@ export default function SupportCenterStaff() {
   }
 
   if (loading) {
-    return (
-      <LoadingCard
-        message={AuthLoading ? "Checking authentication" : "Loading data"}
-      />
-    );
+    return <SkeletonCard />;
   }
 
   if (!Session) {

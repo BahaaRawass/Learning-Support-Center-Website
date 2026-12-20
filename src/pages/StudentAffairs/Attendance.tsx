@@ -1,6 +1,6 @@
 import ErrorCard from "@/components/error-card";
-import LoadingCard from "@/components/loading-card";
 import NavigateToLogin from "@/components/NavigateToLogin";
+import SkeletonCard from "@/components/SkeletonCard";
 import AffairsAttendance from "@/components/Student Affairs/Attendance/AffairsAttendance";
 import SupervisorAttendance from "@/components/Student Affairs/Attendance/SupervisorAttendance";
 import WorkstudyAttendance from "@/components/Student Affairs/Attendance/WorkstudyAttendance";
@@ -60,12 +60,7 @@ export default function Attendance() {
     AssignmentsError;
   const data = Semesters && Users && Attendance && WorkstudyAssignments;
 
-  if (loading)
-    return (
-      <LoadingCard
-        message={AuthLoading ? "checking authentication" : "loading data"}
-      />
-    );
+  if (loading) return <SkeletonCard />;
 
   if (error) return <ErrorCard message={SetErrorMessage(error)} />;
 

@@ -22,7 +22,7 @@ export default function ResetPassword() {
     useState<ResetPasswordInput>(InitialValue);
 
   const [ErrorMessage, setErrorMessage] = useState<string>("");
-  const [Success, setSucess] = useState<boolean>(false);
+  const [Success, setSuccess] = useState<boolean>(false);
 
   function SetError(error: string) {
     setErrorMessage(error);
@@ -48,7 +48,7 @@ export default function ResetPassword() {
     const ok = await UpdatePassword(ResetPasswordInput.password);
     if (!ok) return SetError("Failed to update password");
 
-    setSucess(true);
+    setSuccess(true);
     setErrorMessage("");
 
     setTimeout(() => {

@@ -17,7 +17,7 @@ import type { Department } from "@/types/department";
 
 type BookingGridCardProps = {
   booking: Booking;
-  IsSubmiting: boolean;
+  IsSubmitting: boolean;
   Departments: Department[];
   handleUpdateBookingStatus: (
     bookingId: Booking["id"],
@@ -27,7 +27,7 @@ type BookingGridCardProps = {
 
 export default function BookingGridCard({
   booking,
-  IsSubmiting,
+  IsSubmitting,
   Departments,
   handleUpdateBookingStatus,
 }: BookingGridCardProps) {
@@ -83,9 +83,9 @@ export default function BookingGridCard({
           onClick={async () =>
             await handleUpdateBookingStatus(booking.id, "ACCEPTED")
           }
-          disabled={booking.status !== "WAITING" || IsSubmiting}
+          disabled={booking.status !== "WAITING" || IsSubmitting}
         >
-          {IsSubmiting ? (
+          {IsSubmitting ? (
             <>
               <Spinner />
               Accepting booking...
@@ -100,9 +100,9 @@ export default function BookingGridCard({
           onClick={async () =>
             await handleUpdateBookingStatus(booking.id, "REJECTED")
           }
-          disabled={booking.status !== "WAITING" || IsSubmiting}
+          disabled={booking.status !== "WAITING" || IsSubmitting}
         >
-          {IsSubmiting ? (
+          {IsSubmitting ? (
             <>
               <Spinner />
               Rejecting booking...

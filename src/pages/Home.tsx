@@ -1,7 +1,6 @@
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useAuth } from "@/hooks/useAuth";
 import ErrorCard from "@/components/error-card";
-import LoadingCard from "@/components/loading-card";
 import { SetErrorMessage } from "@/helper/errorhelpers";
 import NavigateToLogin from "@/components/NavigateToLogin";
 import { EventCalendar } from "@/components/event-calendar";
@@ -17,6 +16,7 @@ import { useSemesters } from "@/hooks/student_affairs/useSemesters";
 import { useSearchParams } from "react-router-dom";
 import type { User } from "@/types/users";
 import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssignment";
+import SkeletonCard from "@/components/SkeletonCard";
 
 export default function Home() {
   useDocumentTitle("Home");
@@ -141,6 +141,7 @@ export default function Home() {
     UsersLoading ||
     AssignmentsLoading ||
     SemestersLoading;
+
   const error =
     AuthError ||
     DepartmentsError ||
@@ -148,15 +149,12 @@ export default function Home() {
     UsersError ||
     AssignmentsError ||
     SemestersError;
+
   const data =
     Users && Departments && Courses && Semesters && WorkstudyAssignments;
 
   if (loading) {
-    return (
-      <LoadingCard
-        message={AuthLoading ? "Checking authentication" : "Loading data"}
-      />
-    );
+    return <SkeletonCard />;
   }
 
   if (!Session) {

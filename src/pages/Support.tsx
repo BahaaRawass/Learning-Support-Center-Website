@@ -1,4 +1,3 @@
-import LoadingCard from "@/components/loading-card";
 import NavigateToLogin from "@/components/NavigateToLogin";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +15,7 @@ import type { FeedbackInput } from "@/types/Feedback";
 import { useState, type SubmitEvent } from "react";
 import { titleCase } from "title-case";
 import ErrorCard from "@/components/error-card";
+import SkeletonCard from "@/components/SkeletonCard";
 
 type SupportProps = {
   type: "feedback" | "report";
@@ -39,7 +39,7 @@ export default function Support({ type }: SupportProps) {
   const [FeedbackInput, setFeedbackInput] =
     useState<FeedbackInput>(InitialValue);
 
-  if (AuthLoading) return <LoadingCard message="Checking Authentication..." />;
+  if (AuthLoading) return <SkeletonCard />;
 
   if (!Session) return <NavigateToLogin />;
 

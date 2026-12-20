@@ -4,7 +4,7 @@ import type { Department } from "@/types/department";
 
 type BookingListProps = {
   Bookings: Booking[];
-  IsSubmiting: boolean;
+  IsSubmitting: boolean;
   Departments: Department[];
   handleUpdateBookingStatus: (
     bookingId: Booking["id"],
@@ -14,7 +14,7 @@ type BookingListProps = {
 
 export default function BookingList({
   Bookings,
-  IsSubmiting,
+  IsSubmitting,
   Departments,
   handleUpdateBookingStatus,
 }: BookingListProps) {
@@ -24,7 +24,7 @@ export default function BookingList({
         <BookingListCard
           key={booking.id}
           booking={booking}
-          IsSubmiting={IsSubmiting}
+          IsSubmitting={IsSubmitting}
           handleUpdateBookingStatus={handleUpdateBookingStatus}
           Departments={Departments}
         />

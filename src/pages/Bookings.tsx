@@ -2,8 +2,8 @@ import BookingGrid from "@/components/Bookings/BookingGrid";
 import BookingList from "@/components/Bookings/BookingList";
 import BookingsFilter from "@/components/Bookings/BookingsFilter";
 import ErrorCard from "@/components/error-card";
-import LoadingCard from "@/components/loading-card";
 import NavigateToLogin from "@/components/NavigateToLogin";
+import SkeletonCard from "@/components/SkeletonCard";
 
 import { SetErrorMessage } from "@/helper/errorhelpers";
 import { useAuth } from "@/hooks/useAuth";
@@ -44,7 +44,7 @@ export default function Bookings() {
   const navigate = useNavigate();
 
   const [DisplayStyle, setDisplayStyle] = useState<DisplayStyle>("grid");
-  const [IsSubmiting, setIsSubmiting] = useState<boolean>(false);
+  const [IsSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [CategorySelect, setCategorySelect] =
     useState<CategorySelectType>("name");
   const [FilterValue, setFilterValue] = useState<string>("");
@@ -114,12 +114,7 @@ export default function Bookings() {
   const error = AuthError || BookingsError || DepartmentsError;
   const data = Bookings && Departments;
 
-  if (loading)
-    return (
-      <LoadingCard
-        message={AuthLoading ? "Checking authentication" : "Loading bookings"}
-      />
-    );
+  if (loading) return <SkeletonCard />;
 
   if (!Session) return <NavigateToLogin />;
 
@@ -140,8 +135,8 @@ export default function Bookings() {
     bookingId: Booking["id"],
     status: Booking["status"],
   ) {
-    if (IsSubmiting) return;
-    setIsSubmiting(true);
+    if (IsSubmitting) return;
+    setIsSubmitting(true);
 
     const booking = Bookings!.find((booking) => booking.id === bookingId);
 
@@ -162,7 +157,7 @@ export default function Bookings() {
         alert(`Failed to update booking status: ${SetErrorMessage(error)}`),
     });
 
-    setIsSubmiting(false);
+    setIsSubmitting(false);
   }
 
   return (
@@ -187,14 +182,14 @@ export default function Bookings() {
       {DisplayStyle === "grid" ? (
         <BookingGrid
           Bookings={FilteredBookings ?? Bookings}
-          IsSubmiting={IsSubmiting}
+          IsSubmitting={IsSubmitting}
           handleUpdateBookingStatus={handleUpdateBookingStatus}
           Departments={Departments}
         />
       ) : (
         <BookingList
           Bookings={FilteredBookings ?? Bookings}
-          IsSubmiting={IsSubmiting}
+          IsSubmitting={IsSubmitting}
           handleUpdateBookingStatus={handleUpdateBookingStatus}
           Departments={Departments}
         />

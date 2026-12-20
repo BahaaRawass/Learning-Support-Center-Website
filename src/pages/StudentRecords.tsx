@@ -60,6 +60,7 @@ import { useCourses } from "@/hooks/useCourses";
 import CoursesComboboxMultiple from "@/components/CoursesComboboxMultiple";
 import { useSettingsContext } from "@/context/SettingsContext";
 import { useSemesters } from "@/hooks/student_affairs/useSemesters";
+import SkeletonCard from "@/components/SkeletonCard";
 
 export default function StudentRecords() {
   useDocumentTitle("Student Records");
@@ -143,12 +144,7 @@ export default function StudentRecords() {
     SemestersError ||
     CoursesError;
 
-  if (loading)
-    return (
-      <LoadingCard
-        message={AuthLoading ? "Checking authentication" : "Loading data"}
-      />
-    );
+  if (loading) return <SkeletonCard />;
 
   if (!Session) return <NavigateToLogin />;
 

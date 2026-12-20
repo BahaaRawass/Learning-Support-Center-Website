@@ -23,7 +23,6 @@ import { FilterIcon, LightbulbIcon, MoreHorizontalIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ErrorCard from "@/components/error-card";
-import LoadingCard from "@/components/loading-card";
 import { titleCase } from "title-case";
 import { TimeSlotsMenu } from "@/components/TimeSlotMenu";
 import { SetErrorMessage } from "@/helper/errorhelpers";
@@ -41,6 +40,7 @@ import AddWorkstudy from "@/components/AddWorkstudy";
 import { exportData } from "@/lib/exportUtils";
 import { useSettingsContext } from "@/context/SettingsContext";
 import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssignment";
+import SkeletonCard from "@/components/SkeletonCard";
 
 export default function WorkStudy() {
   useDocumentTitle("Manage Workstudy");
@@ -144,11 +144,7 @@ export default function WorkStudy() {
   }
 
   if (loading) {
-    return (
-      <LoadingCard
-        message={AuthLoading ? "Checking authentication" : "Loading data"}
-      />
-    );
+    return <SkeletonCard />;
   }
 
   if (!Session) {

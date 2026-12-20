@@ -2,7 +2,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import AccountSection from "@/components/Settings/AccountSection";
 import ErrorCard from "@/components/error-card";
-import LoadingCard from "@/components/loading-card";
 import { SetErrorMessage } from "@/helper/errorhelpers";
 import SecuritySection from "@/components/Settings/SecuritySection";
 import AppearanceSection from "@/components/Settings/AppearanceSection";
@@ -11,6 +10,7 @@ import DangerZone from "@/components/Settings/DangerZone";
 import NavigateToLogin from "@/components/NavigateToLogin";
 import { useUsers } from "@/hooks/useUsers";
 import { useNavigate } from "react-router-dom";
+import SkeletonCard from "@/components/SkeletonCard";
 
 export default function Settings() {
   useDocumentTitle("Settings");
@@ -38,7 +38,7 @@ export default function Settings() {
   }
 
   if (AuthLoading) {
-    return <LoadingCard message="Checking authentication" />;
+    return <SkeletonCard />;
   }
 
   if (AuthError) return <ErrorCard message={SetErrorMessage(AuthError)} />;
@@ -74,9 +74,7 @@ export default function Settings() {
           updateUserName={handleUpdateUserName}
         />
 
-        <SecuritySection
-          UpdatePassword={UpdatePassword}
-        />
+        <SecuritySection UpdatePassword={UpdatePassword} />
 
         {/* Appearance Section */}
         <AppearanceSection />
