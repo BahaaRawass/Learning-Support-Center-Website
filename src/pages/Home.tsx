@@ -109,6 +109,31 @@ export default function Home() {
     setEvents(events);
   }, [semesterId, Semesters, Users, WorkstudyAssignments]);
 
+  useEffect(() => {
+    if (semesterId || !Semesters) return;
+
+    const today = new Date();
+
+    const CurrentSemester = Semesters.find((semester) => {
+      const startDate = new Date(semester.start_date);
+      const endDate = new Date(semester.end_date);
+
+      return today >= startDate && today <= endDate;
+    });
+
+    const NextSemester = Semesters.find((semester) => {
+      const startDate = new Date(semester.start_date);
+      return startDate >= today;
+    });
+
+    const DefaultSemester = CurrentSemester || NextSemester || Semesters[0];
+
+    setSearchParams((params) => {
+      params.set("semesterId", String(DefaultSemester.id));
+      return params;
+    });
+  }, [semesterId, Semesters]);
+
   const loading =
     AuthLoading ||
     DepartmentsLoading ||
