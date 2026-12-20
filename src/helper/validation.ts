@@ -16,6 +16,7 @@ export function validateStudentInput(input: StudentInput) {
     department_id,
     askedCourses,
     visitDateTime,
+    semester_id
   } = input;
 
   if (!studentName || studentName.length === 0)
@@ -29,6 +30,11 @@ export function validateStudentInput(input: StudentInput) {
 
   if (isNaN(department_id) || department_id < 1)
     return "Invalid department selected";
+
+  if (!semester_id) return "Semester is required";
+
+  if (isNaN(semester_id) || semester_id < 1)
+    return "Invalid semester selected";
 
   if (!visitDateTime) return "Visit date and time is required";
 

@@ -33,7 +33,6 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import Modal from "@/components/Modal";
 import NavigateToLogin from "@/components/NavigateToLogin";
 import { useSemesters } from "@/hooks/student_affairs/useSemesters";
 import AddWorkstudy from "@/components/AddWorkstudy";
@@ -41,12 +40,12 @@ import { exportData } from "@/lib/exportUtils";
 import { useSettingsContext } from "@/context/SettingsContext";
 import useWorkstudyAssignment from "@/hooks/student_affairs/useWorkstudyAssignment";
 import SkeletonCard from "@/components/SkeletonCard";
+import { toast } from "sonner";
 
 export default function WorkStudy() {
   useDocumentTitle("Manage Workstudy");
 
   const [IsFilterOpen, setIsFilterOpen] = useState<boolean>(false);
-  const [DeletedUser, setDeletedUser] = useState<User | null>(null);
 
   const [SearchParams, setSearchParams] = useSearchParams();
 
@@ -164,11 +163,11 @@ export default function WorkStudy() {
 
   if (!data) return <ErrorCard message="Failed to load required data." />;
 
-  async function handleDelete(id: User["id"]) {
-    const ok = await DeleteUser(id);
+  async function handleDelete(user: User) {
+    const ok = await DeleteUser(user.id);
 
     if (!ok) {
-      alert("Failed to remove user. Please try again.");
+      toast.error("Failed to remove user. Please try again.");
     }
   }
 
@@ -186,7 +185,28 @@ export default function WorkStudy() {
       <MenuItemElement
         variant="destructive"
         className="cursor-pointer text-[16px] text-primary"
-        onClick={() => setDeletedUser(user)}
+        onClick={() => {
+          const toastId = toast.warning(`Confirm Deletion`, {
+            duration: Infinity,
+            description: `Are you sure you want to delete ${user.display_name}?`,
+            cancel: (
+              <Button onClick={() => toast.dismiss(toastId)} variant="outline">
+                Cancel
+              </Button>
+            ),
+            action: (
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  toast.dismiss(toastId);
+                  handleDelete(user);
+                }}
+              >
+                Delete
+              </Button>
+            ),
+          });
+        }}
       >
         Remove
       </MenuItemElement>
@@ -262,13 +282,12 @@ export default function WorkStudy() {
                   console.log("user", user);
                   console.log("workstudy assignments", WorkstudyAssignments);
 
-                  const SmesterId = WorkstudyAssignments.find(
+                  const SemesterId = WorkstudyAssignments.find(
                     (assignment) => assignment.user_id === user.id,
                   )?.semester_id;
-                  console.log("SmesterId", SmesterId);
 
-                  const Semster = Semesters.find(
-                    (semester) => semester.id === SmesterId,
+                  const Semester = Semesters.find(
+                    (semester) => semester.id === SemesterId,
                   );
 
                   return (
@@ -299,7 +318,9 @@ export default function WorkStudy() {
                             <TimeSlotsMenu timeslots={user.time_slots} />
                           </TableCell>
                           <TableCell className="text-center">
-                            {Semster ? `${Semster.term} ${Semster.year}` : "—"}
+                            {Semester
+                              ? `${Semester.term} ${Semester.year}`
+                              : "—"}
                           </TableCell>
                           <TableCell className="text-center">
                             {Users.find(
@@ -353,17 +374,6 @@ export default function WorkStudy() {
           actions button on a row to view some quick actions.
         </div>
       </div>
-
-      <Modal
-        Open={DeletedUser !== null}
-        setOpen={() => setDeletedUser(null)}
-        text={DeletedUser?.display_name}
-        IsDestructive
-        handleDelete={async () => {
-          if (!DeletedUser) return;
-          return await handleDelete(DeletedUser.id);
-        }}
-      />
 
       <FilterModal
         mode="user"

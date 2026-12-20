@@ -21,6 +21,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { Toaster } from "@/components/ui/sonner";
 import { useSettingsContext } from "@/context/SettingsContext";
 import { useAuth } from "@/hooks/useAuth";
 import type {
@@ -191,6 +192,7 @@ export default function MainLayout() {
                 </SidebarInset>
               </div>
             </SidebarProvider>
+            <Toaster position="top-center" />
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent className="z-100000">

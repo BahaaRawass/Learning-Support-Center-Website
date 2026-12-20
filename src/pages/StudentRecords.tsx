@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { FilterModal } from "@/components/FilterModal";
 import NavigateToLogin from "@/components/NavigateToLogin";
-import Modal from "@/components/Modal";
 import {
   Card,
   CardAction,
@@ -61,6 +60,7 @@ import CoursesComboboxMultiple from "@/components/CoursesComboboxMultiple";
 import { useSettingsContext } from "@/context/SettingsContext";
 import { useSemesters } from "@/hooks/student_affairs/useSemesters";
 import SkeletonCard from "@/components/SkeletonCard";
+import { toast } from "sonner";
 
 export default function StudentRecords() {
   useDocumentTitle("Student Records");
@@ -79,7 +79,7 @@ export default function StudentRecords() {
   const [LocalError, setLocalError] = useState<string>("");
   const [IsSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [IsOpen, setIsOpen] = useState<boolean>(false);
-  const [ExistingStudent, setExistingStudent] = useState<Student | null>(null);
+  const [IsToastShown, setIsToastShown] = useState<boolean>(false);
   const [SearchParams, setSearchParams] = useSearchParams();
 
   const { Session, Loading: AuthLoading, Error: AuthError } = useAuth();
@@ -205,10 +205,34 @@ export default function StudentRecords() {
       })
     : Students;
 
+  async function OverwriteStudent(student: Student) {
+    await UpdateStudent(
+      student.studentId,
+      {
+        added_at: student.added_at,
+        added_by: student.added_by,
+        department_id: StudentInput.department_id,
+        email: StudentInput.email,
+        studentName: StudentInput.studentName,
+        nb_visits: student.nb_visits + 1,
+      },
+      {
+        onSuccess: async (updatedStudent) => {
+          await syncStudentCourses(
+            updatedStudent.id,
+            StudentInput.askedCourses,
+          );
+          setStudentInput(InitialValue);
+        },
+        onError: () =>
+          setLocalError("Failed to update student. Please try again."),
+      },
+    );
+  }
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading || IsSubmitting) return;
-    setIsSubmitting(true);
 
     const validationmessage = validateStudentInput(StudentInput);
 
@@ -234,9 +258,39 @@ export default function StudentRecords() {
     );
 
     if (ExistingStudent) {
-      setExistingStudent(ExistingStudent);
+      setIsToastShown(true);
+
+      const toastId = toast.warning(`Confirm Deletion`, {
+        duration: Infinity,
+        description: `Are you sure you want to delete ${ExistingStudent.studentName}?`,
+        cancel: (
+          <Button
+            onClick={() => {
+              toast.dismiss(toastId);
+              setIsToastShown(false);
+            }}
+            variant="outline"
+          >
+            Cancel
+          </Button>
+        ),
+        action: (
+          <Button
+            className="btn-primary"
+            onClick={() => {
+              toast.dismiss(toastId);
+              setIsToastShown(false);
+              OverwriteStudent(ExistingStudent);
+            }}
+          >
+            Overwrite
+          </Button>
+        ),
+      });
+
       return;
     }
+    setIsSubmitting(true);
 
     await AddStudent(newStudent, {
       onSuccess: async (newStudent) => {
@@ -263,7 +317,7 @@ export default function StudentRecords() {
 
   function handleExport() {
     const exportData_formatted = filteredStudents.map((student) => {
-      const Semster = Semesters!.find(
+      const Semester = Semesters!.find(
         (semester) => semester.id === student.semester_id,
       );
 
@@ -281,7 +335,7 @@ export default function StudentRecords() {
           .map((course) => course.course_code)
           .join(", "),
         Visits: student.nb_visits,
-        Semester: Semster ? `${Semster.term} ${Semster.year}` : "—",
+        Semester: Semester ? `${Semester.term} ${Semester.year}` : "—",
       };
     });
 
@@ -322,7 +376,7 @@ export default function StudentRecords() {
                 <FormSection
                   icon={<UserRoundIcon />}
                   title="Student Information"
-                  disableCollapse={IsSubmitting}
+                  disableCollapse={IsSubmitting || IsToastShown}
                 >
                   <FieldGroup className="grid grid-cols-1 md:grid-cols-2 grid-rows-2">
                     <Field>
@@ -336,7 +390,7 @@ export default function StudentRecords() {
                           }
                           required
                           aria-invalid={LocalError.includes("Student name")}
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
                           placeholder="e.g John Doe"
                         />
                         <FieldDescription>
@@ -360,7 +414,7 @@ export default function StudentRecords() {
                           }
                           required
                           aria-invalid={LocalError.includes("Student ID")}
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
                           placeholder="e.g 123456"
                         />
                         <FieldDescription>
@@ -381,7 +435,7 @@ export default function StudentRecords() {
                             UpdateFields({ email: event.target.value })
                           }
                           aria-invalid={LocalError.includes("Invalid email")}
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
                           placeholder="e.g john.doe@students.rhu.edu.lb"
                         />
                         <FieldDescription>
@@ -405,7 +459,7 @@ export default function StudentRecords() {
                             UpdateFields({ department_id: Number(value) })
                           }
                           required
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
                         >
                           <SelectTrigger
                             className="w-full"
@@ -442,7 +496,7 @@ export default function StudentRecords() {
                 <FormSection
                   icon={<CalendarDaysIcon />}
                   title="Visit Details"
-                  disableCollapse={IsSubmitting}
+                  disableCollapse={IsSubmitting || IsToastShown}
                 >
                   <FieldGroup className="grid grid-cols-1 md:grid-cols-2 grid-rows-1">
                     <Field>
@@ -457,14 +511,15 @@ export default function StudentRecords() {
                           onValueChange={(value) =>
                             UpdateFields({ semester_id: Number(value) })
                           }
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
+                          required
                         >
                           <SelectTrigger
-                            className="w-full"
+                            className="w-full disabled:cursor-not-allowed"
                             aria-invalid={LocalError.toLowerCase().includes(
                               "semester",
                             )}
-                            disabled={IsSubmitting}
+                            disabled={IsSubmitting || IsToastShown}
                           >
                             <SelectValue placeholder="Select a semester" />
                           </SelectTrigger>
@@ -486,6 +541,9 @@ export default function StudentRecords() {
                           Select the semester during which the student visited
                           the support center
                         </FieldDescription>
+                        {LocalError.toLowerCase().includes("semester") && (
+                          <FieldError>{LocalError}</FieldError>
+                        )}
                       </FieldContent>
                     </Field>
                     <Field>
@@ -496,6 +554,7 @@ export default function StudentRecords() {
                           onChange={(value) =>
                             UpdateFields({ visitDateTime: value })
                           }
+                          disabled={IsSubmitting || IsToastShown}
                         />
                         <FieldDescription>
                           Date and Time of the student's visit <br />
@@ -511,7 +570,7 @@ export default function StudentRecords() {
                 <FormSection
                   icon={<BookOpenIcon />}
                   title="Courses Asked About"
-                  disableCollapse={IsSubmitting}
+                  disableCollapse={IsSubmitting || IsToastShown}
                 >
                   <Field>
                     <FieldLabel>Courses Asked About</FieldLabel>
@@ -522,6 +581,8 @@ export default function StudentRecords() {
                         onValueChange={(value) =>
                           UpdateFields({ askedCourses: value })
                         }
+                        disabled={IsSubmitting || IsToastShown}
+                        className="disabled:cursor-not-allowed"
                       />
                       <FieldDescription>
                         Select the courses the student asked about during their
@@ -539,7 +600,8 @@ export default function StudentRecords() {
                 type="reset"
                 variant="outline"
                 onClick={() => setStudentInput(InitialValue)}
-                disabled={IsSubmitting}
+                disabled={IsSubmitting || IsToastShown}
+                className="disabled:cursor-not-allowed"
               >
                 Clear
               </Button>
@@ -547,8 +609,8 @@ export default function StudentRecords() {
             <CardAction>
               <Button
                 type="submit"
-                className="btn-primary w-37.5"
-                disabled={IsSubmitting}
+                className="btn-primary w-37.5 disabled:cursor-not-allowed"
+                disabled={IsSubmitting || IsToastShown}
               >
                 {IsSubmitting ? (
                   <>
@@ -568,8 +630,9 @@ export default function StudentRecords() {
           Student Records
           <div className="flex gap-2 mt-2 ml-auto font-[georgia]">
             <Button
-              className="text-lg btn-primary"
+              className="text-lg btn-primary disabled:cursor-not-allowed"
               onClick={() => setIsOpen(true)}
+              disabled={IsSubmitting || IsToastShown}
             >
               <FilterIcon className="size-5!" /> Filter Records
             </Button>
@@ -598,47 +661,6 @@ export default function StudentRecords() {
         setSearchParams={setSearchParams}
         Departments={Departments}
         mode="student"
-      />
-
-      <Modal
-        IsDestructive={false}
-        Open={ExistingStudent !== null}
-        setOpen={() => setExistingStudent(null)}
-        BtnText="Overwrite"
-        text={
-          <>
-            Student {StudentInput.studentName} with {StudentInput.studentId}{" "}
-            already exists. Do you want to overwrite their record?
-            <strong>This Action Cannot Be Undone</strong>
-          </>
-        }
-        OnConfirm={async () => {
-          if (!ExistingStudent) return;
-
-          await UpdateStudent(
-            ExistingStudent.studentId,
-            {
-              added_at: ExistingStudent.added_at,
-              added_by: ExistingStudent.added_by,
-              department_id: StudentInput.department_id,
-              email: StudentInput.email,
-              studentName: StudentInput.studentName,
-              nb_visits: ExistingStudent.nb_visits + 1,
-            },
-            {
-              onSuccess: async (updatedStudent) => {
-                await syncStudentCourses(
-                  updatedStudent.id,
-                  StudentInput.askedCourses,
-                );
-                setIsSubmitting(false);
-              },
-              onError: () => {
-                setLocalError("Failed to update student. Please try again.");
-              },
-            },
-          );
-        }}
       />
     </>
   );

@@ -2,7 +2,10 @@ import type { Department } from "@/types/department";
 import type { Student, StudentInput, UpdatedStudent } from "@/types/students";
 import type { ErrorNotice, MutationOptions } from "@/types/types";
 import type { User } from "@/types/users";
-import { LightbulbIcon, MoreHorizontalIcon } from "lucide-react";
+import {
+  LightbulbIcon,
+  MoreHorizontalIcon,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   Table,
@@ -34,7 +37,6 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
-import Modal from "./Modal";
 import CoursesMenu from "./CoursesMenu";
 import CoursesDisplayList from "./CoursesDisplayList";
 import type { AskedAbout } from "@/types/asked_about";
@@ -50,6 +52,7 @@ import {
 import { validateStudentInput } from "@/helper/validation";
 import { useSettingsContext } from "@/context/SettingsContext";
 import type { Semester } from "@/types/Student Affairs/semesters";
+import { toast } from "sonner";
 
 export type TableProps = {
   Students: Student[];
@@ -115,8 +118,6 @@ export default function StudentTable({
   const [EditId, setEditId] = useState<Student["studentId"] | null>(null);
   const [EditValues, setEditValues] = useState<StudentInput>(InitialValue);
   const [EditAskedCourses, setEditAskedCourses] = useState<string[]>([]);
-  const [DeletedStudent, setDeletedStudent] = useState<Student | null>(null);
-  const [IsOpen, setIsOpen] = useState<boolean>(false);
   const [ErrorNotice, setErrorNotice] = useState<ErrorNotice>(EmptyError);
 
   function SetNotice(notice: ErrorNotice) {
@@ -161,8 +162,8 @@ export default function StudentTable({
     setEditAskedCourses([]);
   }
 
-  async function handleDeleteStudent(id: Student["studentId"]) {
-    await DeleteStudent(id, {
+  async function handleDeleteStudent(student: Student) {
+    await DeleteStudent(student.studentId, {
       onError: (_error, id) =>
         SetNotice({
           id: id,
@@ -271,8 +272,29 @@ export default function StudentTable({
                 variant="destructive"
                 className="cursor-pointer text-[16px] text-primary"
                 onClick={() => {
-                  setIsOpen(true);
-                  setDeletedStudent(student);
+                  const toastId = toast.warning(`Confirm Deletion`, {
+                    duration: Infinity,
+                    description: `Are you sure you want to delete ${student.studentName}?`,
+                    cancel: (
+                      <Button
+                        onClick={() => toast.dismiss(toastId)}
+                        variant="outline"
+                      >
+                        Cancel
+                      </Button>
+                    ),
+                    action: (
+                      <Button
+                        variant="destructive"
+                        onClick={async () => {
+                          toast.dismiss(toastId);
+                          await handleDeleteStudent(student);
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    ),
+                  });
                 }}
               >
                 Delete
@@ -551,17 +573,6 @@ export default function StudentTable({
           Next
         </Button>
       </div>
-
-      <Modal
-        Open={IsOpen}
-        setOpen={setIsOpen}
-        text={DeletedStudent?.studentName || "this student"}
-        IsDestructive
-        handleDelete={async () => {
-          if (DeletedStudent)
-            await handleDeleteStudent(DeletedStudent.studentId);
-        }}
-      />
     </>
   );
 }

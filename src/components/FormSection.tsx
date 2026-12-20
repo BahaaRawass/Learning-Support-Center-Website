@@ -22,9 +22,9 @@ export default function FormSection({
     <Collapsible
       disabled={disableCollapse}
       defaultOpen
-      className="overflow-hidden rounded-lg border"
+      className="overflow-hidden rounded-lg border disabled:cursor-not-allowed"
     >
-      <CollapsibleTrigger className="group flex w-full items-center gap-3 border-b bg-muted/40 px-5 py-3">
+      <CollapsibleTrigger className="group flex w-full items-center gap-3 border-b bg-muted/40 px-5 py-3 disabled:cursor-not-allowed">
         <span className="text-primary">{icon}</span>
 
         <h2 className="font-semibold text-primary">{title}</h2>

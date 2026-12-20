@@ -14,6 +14,7 @@ import { useState } from "react";
 type DateTimePickerProps = {
   value: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
 };
 
 function getSafeDate(value: string) {
@@ -54,38 +55,41 @@ function updateTimePart(currentValue: string, nextTime: string) {
   return updatedDate.toISOString();
 }
 
-export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
+export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProps) {
   const [open, setOpen] = useState(false);
   const selectedDate = getSafeDate(value);
 
   return (
-    <FieldGroup className='mx-auto flex w-full max-w-xs flex-col gap-4 sm:max-w-none sm:flex-row sm:items-end'>
-      <Field className='flex-1'>
-        <FieldLabel htmlFor='visit-date'>Date</FieldLabel>
+    <FieldGroup className="mx-auto flex w-full max-w-xs flex-col gap-4 sm:max-w-none sm:flex-row sm:items-end">
+      <Field className="flex-1">
+        <FieldLabel htmlFor="visit-date">Date</FieldLabel>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
-              type='button'
-              variant='outline'
-              id='visit-date'
-              className='h-auto w-full justify-between gap-3 whitespace-normal px-3 py-2 font-normal text-left'
+              type="button"
+              variant="outline"
+              id="visit-date"
+              disabled={disabled}
+              className="h-auto w-full justify-between gap-3 whitespace-normal px-3 py-2 font-normal text-left disabled:cursor-not-allowed"
             >
-              <span className='text-sm leading-5'>
+              <span className="text-sm leading-5">
                 {selectedDate
                   ? selectedDate.toISOString().split("T")[0]
                   : "No date selected"}
               </span>
-              <ChevronDownIcon className='shrink-0' />
+              <ChevronDownIcon className="shrink-0" />
             </Button>
           </PopoverTrigger>
           <PopoverContent
-            className='w-auto overflow-hidden p-0 relative z-500'
-            align='start'
+            className="w-auto overflow-hidden p-0 relative z-500"
+            align="start"
           >
             <Calendar
-              mode='single'
+              mode="single"
+              disabled={disabled}
+              className="disabled:cursor-not-allowed"
               selected={selectedDate ?? undefined}
-              captionLayout='dropdown'
+              captionLayout="dropdown"
               defaultMonth={selectedDate ?? new Date()}
               onSelect={(date) => {
                 if (!date) {
@@ -100,17 +104,18 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
         </Popover>
       </Field>
 
-      <Field className='w-full sm:w-44'>
-        <FieldLabel htmlFor='visit-time'>Time</FieldLabel>
+      <Field className="w-full sm:w-44">
+        <FieldLabel htmlFor="visit-time">Time</FieldLabel>
         <Input
-          type='time'
-          id='visit-time'
-          step='60'
+          type="time"
+          id="visit-time"
+          step="60"
           value={toTimeInputValue(selectedDate)}
           onChange={(event) =>
             onChange(updateTimePart(value, event.target.value))
           }
-          className='appearance-none bg-background [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none'
+          disabled={disabled}
+          className="appearance-none bg-background [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none disabled:cursor-not-allowed"
         />
       </Field>
     </FieldGroup>

@@ -1,6 +1,5 @@
 import ErrorCard from "@/components/error-card";
 import { FilterModal } from "@/components/FilterModal";
-import Modal from "@/components/Modal";
 import NavigateToLogin from "@/components/NavigateToLogin";
 import SkeletonCard from "@/components/SkeletonCard";
 import AddSemester from "@/components/Student Affairs/AddSemester";
@@ -37,6 +36,7 @@ import type { User } from "@/types/users";
 import { FilterIcon, LightbulbIcon, MoreHorizontalIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { titleCase } from "title-case";
 
 export default function SupportCenterStaff() {
@@ -63,7 +63,6 @@ export default function SupportCenterStaff() {
 
   const navigate = useNavigate();
 
-  const [DeletedUser, setDeletedUser] = useState<User | null>(null);
   const [IsFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const [SearchParams, setSearchParams] = useSearchParams();
 
@@ -136,11 +135,11 @@ export default function SupportCenterStaff() {
 
   if (!data) return <ErrorCard message="Failed to load required data." />;
 
-  async function handleDelete(id: User["id"]) {
-    const ok = await DeleteUser(id);
+  async function handleDelete(user: User) {
+    const ok = await DeleteUser(user.id);
 
     if (!ok) {
-      alert("Failed to remove user. Please try again.");
+      toast.error("Failed to remove user. Please try again.");
     }
   }
 
@@ -158,7 +157,28 @@ export default function SupportCenterStaff() {
       <MenuItemElement
         variant="destructive"
         className="cursor-pointer text-[16px] text-primary"
-        onClick={() => setDeletedUser(user)}
+        onClick={() => {
+          const toastId = toast.warning(`Confirm Deletion`, {
+            duration: Infinity,
+            description: `Are you sure you want to delete ${user.display_name}?`,
+            cancel: (
+              <Button onClick={() => toast.dismiss(toastId)} variant="outline">
+                Cancel
+              </Button>
+            ),
+            action: (
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  toast.dismiss(toastId);
+                  handleDelete(user);
+                }}
+              >
+                Delete
+              </Button>
+            ),
+          });
+        }}
       >
         Remove
       </MenuItemElement>
@@ -283,17 +303,6 @@ export default function SupportCenterStaff() {
           actions button on a row to view some quick actions.
         </div>
       </div>
-
-      <Modal
-        Open={DeletedUser !== null}
-        setOpen={() => setDeletedUser(null)}
-        text={DeletedUser?.display_name}
-        IsDestructive
-        handleDelete={async () => {
-          if (!DeletedUser) return;
-          return await handleDelete(DeletedUser.id);
-        }}
-      />
 
       <FilterModal
         mode="user"
