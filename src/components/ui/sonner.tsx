@@ -16,7 +16,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={Settings.theme as ToasterProps["theme"]}
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-6" />,
+        success: (
+          <CircleCheckIcon className="size-6" />
+        ),
         info: <InfoIcon className="size-6" />,
         warning: <TriangleAlertIcon className="size-6 text-yellow-500" />,
         error: <OctagonXIcon className="size-6 text-red-500" />,

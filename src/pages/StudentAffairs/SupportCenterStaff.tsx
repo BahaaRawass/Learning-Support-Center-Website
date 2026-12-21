@@ -52,6 +52,7 @@ export default function SupportCenterStaff() {
   const {
     Users,
     AddUser,
+    UpdateUser,
     Loading: UsersLoading,
     Error: UsersError,
   } = useUsers(Session?.user);
@@ -197,6 +198,7 @@ export default function SupportCenterStaff() {
           SignUp={SignUp}
           AddUser={AddUser}
           Departments={Departments}
+          UpdateUser={UpdateUser}
           Users={filteredUsers ?? []}
         />
       </div>

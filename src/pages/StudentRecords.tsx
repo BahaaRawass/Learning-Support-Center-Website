@@ -209,11 +209,10 @@ export default function StudentRecords() {
     await UpdateStudent(
       student.studentId,
       {
-        added_at: student.added_at,
-        added_by: student.added_by,
         department_id: StudentInput.department_id,
         email: StudentInput.email,
         studentName: StudentInput.studentName,
+        semester_id: StudentInput.semester_id,
         nb_visits: student.nb_visits + 1,
       },
       {
@@ -225,7 +224,7 @@ export default function StudentRecords() {
           setStudentInput(InitialValue);
         },
         onError: () =>
-          setLocalError("Failed to update student. Please try again."),
+          toast.error("Failed to overwrite student. Please try again."),
       },
     );
   }
@@ -260,9 +259,9 @@ export default function StudentRecords() {
     if (ExistingStudent) {
       setIsToastShown(true);
 
-      const toastId = toast.warning(`Confirm Deletion`, {
+      const toastId = toast.warning(`Confirm Overwrite`, {
         duration: Infinity,
-        description: `Are you sure you want to delete ${ExistingStudent.studentName}?`,
+        description: `A student with with the id ${ExistingStudent.studentId} already exists.\n Are you sure you want to overwrite ${ExistingStudent.studentName}?`,
         cancel: (
           <Button
             onClick={() => {

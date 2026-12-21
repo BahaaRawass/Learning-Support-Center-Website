@@ -12,7 +12,7 @@ import {
 } from "@/services/UsersService";
 import type { MutationOptions } from "@/types/types";
 
-export function useUsers(user: AuthUser | undefined, enableFetch = true) {
+export function useUsers(user: AuthUser | undefined) {
   const queryClient = useQueryClient();
   const [Loading, setLoading] = useState<boolean>(false);
   const [Error, setError] = useState<PostgrestError | null>(null);
@@ -44,7 +44,7 @@ export function useUsers(user: AuthUser | undefined, enableFetch = true) {
   } = useQuery<User[], PostgrestError>({
     queryKey: ["users"],
     queryFn: () => fetchUsers(user),
-    enabled: enableFetch && !!user,
+    enabled: !!user,
   });
 
   const AddMutation = useMutation<User, PostgrestError, NewUser>({
@@ -76,8 +76,7 @@ export function useUsers(user: AuthUser | undefined, enableFetch = true) {
     PostgrestError,
     { userId: User["id"]; updatedUser: UpdatedUser }
   >({
-    mutationFn: ({ userId, updatedUser }) =>
-      updateUser({ userId, updatedUser }),
+    mutationFn: updateUser,
     onMutate: () => setLoading(true),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });

@@ -1,7 +1,7 @@
 import { ValidateStaffInput } from "@/helper/validation";
 import type { StaffInput } from "@/types/Student Affairs/support_center_staff";
 import type { MutationOptions } from "@/types/types";
-import type { NewUser, User } from "@/types/users";
+import type { NewUser, UpdatedUser, User } from "@/types/users";
 import { useState, type SubmitEvent } from "react";
 import {
   Card,
@@ -40,6 +40,7 @@ import { Spinner } from "../ui/spinner";
 import type { Department } from "@/types/department";
 import { exportData } from "@/lib/exportUtils";
 import type { CreateUserRequest } from "@/lib/functions.types";
+import { toast } from "sonner";
 
 type AddSupervisorProps = {
   SignUp: (
@@ -62,6 +63,14 @@ type AddSupervisorProps = {
   ) => Promise<User | null>;
   Departments: Department[];
   Users: User[];
+  UpdateUser: (
+    userId: string,
+    updatedUser: UpdatedUser,
+    options?: MutationOptions<
+      User,
+      { userId: User["id"]; updatedUser: UpdatedUser }
+    >,
+  ) => Promise<User | null>;
 };
 
 export default function AddSupervisor({
@@ -69,6 +78,7 @@ export default function AddSupervisor({
   AddUser,
   Departments,
   Users,
+  UpdateUser,
 }: AddSupervisorProps) {
   const { Settings } = useSettingsContext();
 
@@ -82,16 +92,60 @@ export default function AddSupervisor({
   const [StaffInput, setStaffInput] = useState<StaffInput>(InitialStaffInput);
   const [IsSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [LocalError, setLocalError] = useState<string>("");
+  const [IsToastShown, setIsToastShown] = useState<boolean>(false);
 
   async function handleSupervisorSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (IsSubmitting) return;
-    setIsSubmitting(true);
 
     const validationError = ValidateStaffInput(StaffInput);
     if (validationError) {
+      toast.error(validationError);
       setLocalError(validationError);
       setIsSubmitting(false);
+      return;
+    }
+
+    const ExistingSupervisor = Users.find(
+      (user) =>
+        user.email.toLowerCase() === StaffInput.email.toLowerCase() &&
+        user.department_id === StaffInput.department_id,
+    );
+
+    if (ExistingSupervisor) {
+      setIsToastShown(true);
+      const Department = Departments.find(
+        (department) => department.id === StaffInput.department_id,
+      );
+
+      const toastId = toast.warning("Confirm Overwrite?", {
+        duration: Infinity,
+        description: `A supervisor with the email ${StaffInput.email} already exists in the ${Department?.name || "unknown"}. Are you sure you want to overwrite this email?`,
+        cancel: (
+          <Button
+            variant="outline"
+            onClick={() => {
+              setIsToastShown(false);
+              toast.dismiss(toastId);
+            }}
+          >
+            Cancel
+          </Button>
+        ),
+        action: (
+          <Button
+            className="btn-primary"
+            onClick={() => {
+              toast.dismiss(toastId);
+              setIsToastShown(false);
+              OverwriteSupervisor(ExistingSupervisor.id);
+            }}
+          >
+            Overwrite
+          </Button>
+        ),
+      });
+
       return;
     }
 
@@ -104,8 +158,8 @@ export default function AddSupervisor({
     );
 
     if (!SignUpData?.user) {
+      toast.error("Failed to create account. Please try again.");
       setIsSubmitting(false);
-      setLocalError("Failed to create account. Please try again.");
       return;
     }
 
@@ -119,6 +173,7 @@ export default function AddSupervisor({
       department_id: StaffInput.department_id,
       time_slots: [],
     };
+    setIsSubmitting(true);
 
     await AddUser(newUser, {
       onSettled: () => {
@@ -128,17 +183,32 @@ export default function AddSupervisor({
     });
   }
 
+  async function OverwriteSupervisor(id: User["id"]) {
+    await UpdateUser(
+      id,
+      {
+        display_name: StaffInput.displayname,
+        email: StaffInput.email,
+        department_id: StaffInput.department_id,
+      },
+      {
+        onSettled: (_data, error) => {
+          setStaffInput(InitialStaffInput);
+          if (error)
+            toast.error("Failed to overwrite supervisor. Please try again.");
+        },
+      },
+    );
+  }
+
   function handleExport() {
     const exportData_formatted = Users!.map((user) => ({
       Name: user.display_name,
       Email: user.email,
-      Role: user.role === "admin" ? "Supervisor" : user.role,
+      Role: "Supervisor",
       Department:
         Departments!.find((d) => d.id === user.department_id)?.name || "—",
       "Created At": formatDate(user.created_at),
-      "Time Slots": user.time_slots
-        .map((slot) => `${slot.weekday}: ${slot.start_time} - ${slot.end_time}`)
-        .join(", "),
     }));
 
     exportData(
@@ -177,6 +247,7 @@ export default function AddSupervisor({
               <FormSection
                 icon={<UserRoundIcon />}
                 title="Supervisor Account Details"
+                disableCollapse={IsSubmitting || IsToastShown}
               >
                 <FieldGroup className="grid grid-cols-1 md:grid-cols-2 grid-rows-2">
                   <Field>
@@ -194,7 +265,8 @@ export default function AddSupervisor({
                         placeholder="e.g. John Doe"
                         required
                         aria-invalid={LocalError.includes("Display name")}
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
+                        className="disabled:cursor-not-allowed"
                       />
                       <FieldDescription>
                         Enter the supervisor's display name
@@ -219,7 +291,8 @@ export default function AddSupervisor({
                         placeholder="e.g. john.doe@example.com"
                         required
                         aria-invalid={LocalError.includes("Email")}
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
+                        className="disabled:cursor-not-allowed"
                       />
                       <FieldDescription>
                         Enter the supervisor's email address
@@ -240,7 +313,8 @@ export default function AddSupervisor({
                         placeholder="Enter a strong password"
                         required
                         aria-invalid={LocalError.includes("Password")}
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
+                        className="disabled:cursor-not-allowed"
                       />
                       <FieldDescription>
                         Enter a strong password for the supervisor's account
@@ -262,13 +336,15 @@ export default function AddSupervisor({
                             setStaffInput,
                           )
                         }
+                        disabled={IsSubmitting || IsToastShown}
+                        required
                       >
                         <SelectTrigger
-                          className="w-full"
+                          className="w-full disabled:cursor-not-allowed"
                           aria-invalid={LocalError.toLowerCase().includes(
                             "department",
                           )}
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
                         >
                           <SelectValue placeholder="Select a department" />
                         </SelectTrigger>
@@ -304,14 +380,15 @@ export default function AddSupervisor({
             type="reset"
             variant="outline"
             onClick={() => setStaffInput(InitialStaffInput)}
-            disabled={IsSubmitting}
+            disabled={IsSubmitting || IsToastShown}
+            className="disabled:cursor-not-allowed"
           >
             Clear
           </Button>
           <Button
             type="submit"
-            className="btn-primary w-37.5"
-            disabled={IsSubmitting}
+            className="btn-primary w-37.5 disabled:cursor-not-allowed"
+            disabled={IsSubmitting || IsToastShown}
           >
             {IsSubmitting ? (
               <>
