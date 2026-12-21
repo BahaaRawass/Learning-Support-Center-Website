@@ -109,7 +109,8 @@ export default function AddSupervisor({
     const ExistingSupervisor = Users.find(
       (user) =>
         user.email.toLowerCase() === StaffInput.email.toLowerCase() &&
-        user.department_id === StaffInput.department_id,
+        user.department_id === StaffInput.department_id &&
+        user.role === "admin",
     );
 
     if (ExistingSupervisor) {

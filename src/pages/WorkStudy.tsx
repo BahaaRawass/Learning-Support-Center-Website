@@ -63,6 +63,7 @@ export default function WorkStudy() {
 
   const {
     Users,
+    UpdateUser,
     Loading: UsersLoading,
     AddUser,
     Error: UsersError,
@@ -237,6 +238,7 @@ export default function WorkStudy() {
     <>
       <AddWorkstudy
         AddUser={AddUser}
+        UpdateUser={UpdateUser}
         AddWorkstudyAssignment={AddWorkstudyAssignment}
         Departments={Departments}
         Semesters={Semesters}

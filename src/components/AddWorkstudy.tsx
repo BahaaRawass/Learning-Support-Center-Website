@@ -6,7 +6,7 @@ import type {
   WorkstudyAssignment,
 } from "@/types/Student Affairs/workstudy_assignment";
 import type { MutationOptions } from "@/types/types";
-import type { NewUser, User, UserInput } from "@/types/users";
+import type { NewUser, UpdatedUser, User, UserInput } from "@/types/users";
 import { Fragment, useState, type SubmitEvent } from "react";
 import {
   Card,
@@ -46,6 +46,7 @@ import TimeSlots from "./TimeSlots";
 import { Spinner } from "./ui/spinner";
 import type { Semester } from "@/types/Student Affairs/semesters";
 import { SetErrorMessage } from "@/helper/errorhelpers";
+import { toast } from "sonner";
 
 type AddWorkstudyProps = {
   SignUp: (
@@ -66,6 +67,14 @@ type AddWorkstudyProps = {
     newUser: NewUser,
     options?: MutationOptions<User, NewUser>,
   ) => Promise<User | null>;
+  UpdateUser: (
+    userId: User["id"],
+    updatedUser: UpdatedUser,
+    options?: MutationOptions<
+      User,
+      { userId: User["id"]; updatedUser: UpdatedUser }
+    >,
+  ) => Promise<User | null>;
   AddWorkstudyAssignment: (
     newAssignment: NewWorkstudyAssignment,
     options?: MutationOptions<WorkstudyAssignment, NewWorkstudyAssignment>,
@@ -78,6 +87,7 @@ type AddWorkstudyProps = {
 
 export default function AddWorkstudy({
   AddUser,
+  UpdateUser,
   Departments,
   SignUp,
   Users,
@@ -100,6 +110,7 @@ export default function AddWorkstudy({
   const [UserInput, setUserInput] = useState<UserInput>(InitialValue);
   const [LocalError, setLocalError] = useState<string>("");
   const [IsSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [IsToastShown, setIsToastShown] = useState<boolean>(false);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,8 +120,48 @@ export default function AddWorkstudy({
     const validationmessage = validateUserInput(UserInput);
 
     if (validationmessage) {
+      toast.error(validationmessage);
       setLocalError(validationmessage);
       setIsSubmitting(false);
+      return;
+    }
+
+    const ExistingWorkstudy = Users.find(
+      (user) =>
+        user.email.toLowerCase() === UserInput.email.toLowerCase() &&
+        user.department_id === UserInput.department_id &&
+        user.role === "workstudy",
+    );
+
+    if (ExistingWorkstudy) {
+      setIsToastShown(true);
+
+      const Department = Departments.find(
+        (dept) => dept.id === UserInput.department_id,
+      );
+
+      const toastId = toast.warning("Confirm Overwrite?", {
+        duration: Infinity,
+        description: `A workstudy with the email ${UserInput.email} already exists in the ${Department?.name || "unknown"}. Are you sure you want to overwrite this email?`,
+        cancel: (
+          <Button variant="outline" onClick={() => toast.dismiss(toastId)}>
+            Cancel
+          </Button>
+        ),
+        action: (
+          <Button
+            className="btn-primary"
+            onClick={() => {
+              toast.dismiss(toastId);
+              setIsToastShown(false);
+              OverwriteWorkstudy(ExistingWorkstudy.id);
+            }}
+          >
+            Overwrite
+          </Button>
+        ),
+      });
+
       return;
     }
 
@@ -155,15 +206,34 @@ export default function AddWorkstudy({
           },
           onError: (error) => {
             setIsSubmitting(false);
-            alert(SetErrorMessage(error));
+            toast.error(SetErrorMessage(error));
           },
         });
       },
       onError: () => {
         setIsSubmitting(false);
-        alert("Failed to create account. Please try again.");
+        toast.error("Failed to create account. Please try again.");
       },
     });
+  }
+  async function OverwriteWorkstudy(id: User["id"]) {
+    await UpdateUser(
+      id,
+      {
+        display_name: UserInput.displayname,
+        email: UserInput.email,
+        department_id: UserInput.department_id,
+        supervisor_id: UserInput.supervisor_id,
+        time_slots: UserInput.time_slots,
+      },
+      {
+        onSettled: (_data, error) => {
+          setUserInput(InitialValue);
+          if (error)
+            toast.error("Failed to overwrite supervisor. Please try again.");
+        },
+      },
+    );
   }
 
   return (
@@ -195,6 +265,7 @@ export default function AddWorkstudy({
               <FormSection
                 icon={<UserRoundIcon />}
                 title="Workstudy Account Details"
+                disableCollapse={IsSubmitting || IsToastShown}
               >
                 <FieldGroup className="grid grid-cols-1 md:grid-cols-2 grid-rows-2">
                   <Field>
@@ -212,7 +283,8 @@ export default function AddWorkstudy({
                         placeholder="e.g. John Doe"
                         required
                         aria-invalid={LocalError.includes("Display name")}
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
+                        className="disabled:cursor-not-allowed"
                       />
                       <FieldDescription>
                         Enter the workstudy's display name <br />
@@ -237,7 +309,8 @@ export default function AddWorkstudy({
                         placeholder="e.g. john.doe@example.com"
                         required
                         aria-invalid={LocalError.includes("Email")}
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
+                        className="disabled:cursor-not-allowed"
                       />
                       <FieldDescription>
                         Enter the workstudy's email address
@@ -258,7 +331,8 @@ export default function AddWorkstudy({
                         placeholder="Enter a strong password"
                         required
                         aria-invalid={LocalError.includes("Password")}
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
+                        className="disabled:cursor-not-allowed"
                       />
                       <FieldDescription>
                         Enter a strong password for the workstudy account
@@ -280,13 +354,14 @@ export default function AddWorkstudy({
                             setUserInput,
                           )
                         }
+                        disabled={IsSubmitting || IsToastShown}
                       >
                         <SelectTrigger
-                          className="w-full"
+                          className="w-full disabled:cursor-not-allowed"
                           aria-invalid={LocalError.toLowerCase().includes(
                             "department",
                           )}
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
                         >
                           <SelectValue placeholder="Select a department" />
                         </SelectTrigger>
@@ -325,7 +400,7 @@ export default function AddWorkstudy({
                             ? String(UserInput.Semester_id)
                             : ""
                         }
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
                         onValueChange={(value) =>
                           updateFields(
                             { Semester_id: Number(value) },
@@ -334,11 +409,11 @@ export default function AddWorkstudy({
                         }
                       >
                         <SelectTrigger
-                          className="w-full"
+                          className="w-full disabled:cursor-not-allowed"
                           aria-invalid={LocalError.toLowerCase().includes(
                             "semester",
                           )}
-                          disabled={IsSubmitting}
+                          disabled={IsSubmitting || IsToastShown}
                         >
                           <SelectValue placeholder="Select a semester" />
                         </SelectTrigger>
@@ -347,7 +422,9 @@ export default function AddWorkstudy({
                             <SelectLabel>Semesters</SelectLabel>
                             {Semesters.map((semester, index) => (
                               <Fragment key={semester.id}>
-                                <SelectItem value={String(semester.id)}>
+                                <SelectItem
+                                  value={String(semester.id)}
+                                >
                                   {semester.term} {semester.year}
                                 </SelectItem>
                                 {index < Semesters.length - 1 && (
@@ -372,7 +449,10 @@ export default function AddWorkstudy({
                         updateFields={(fields) =>
                           updateFields(fields, setUserInput)
                         }
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
+                        aria_invalid={LocalError.toLowerCase().includes(
+                          "time slots",
+                        )}
                       />
                       <FieldDescription>
                         Select the time slots for the workstudy to be available.{" "}
@@ -389,11 +469,12 @@ export default function AddWorkstudy({
                         onValueChange={(value) =>
                           updateFields({ supervisor_id: value }, setUserInput)
                         }
-                        disabled={IsSubmitting}
+                        disabled={IsSubmitting || IsToastShown}
                         required
+                        aria-invalid={LocalError.includes("supervisor")}
                       >
                         <SelectTrigger
-                          className="w-full"
+                          className="w-full disabled:cursor-not-allowed"
                           aria-invalid={LocalError.includes("supervisor")}
                         >
                           <SelectValue placeholder="Select a supervisor" />
@@ -432,14 +513,15 @@ export default function AddWorkstudy({
             type="reset"
             variant="outline"
             onClick={() => setUserInput(InitialValue)}
-            disabled={IsSubmitting}
+            disabled={IsSubmitting || IsToastShown}
+            className="disabled:cursor-not-allowed"
           >
             Clear
           </Button>
           <Button
             type="submit"
-            className="btn-primary w-37.5"
-            disabled={IsSubmitting}
+            className="btn-primary w-37.5 disabled:cursor-not-allowed"
+            disabled={IsSubmitting || IsToastShown}
           >
             {IsSubmitting ? (
               <>
